@@ -38,8 +38,8 @@ function render(){
  note.textContent=(chat.error==='利用上限です。時間を置いてください。'?'前回の送信が拒否されました。詳しい理由は記録されていません。':chat.error)||'回答の取得が中断されました。'
  if(['limited','billing','quota'].includes(chat.reason)){
  const link=document.createElement('a')
- link.href='https://console.sakana.ai/'
- link.target='_blank';link.rel='noopener noreferrer';link.textContent='Sakana AIで利用状況を確認する'
+ link.href='https://console.groq.com/'
+ link.target='_blank';link.rel='noopener noreferrer';link.textContent='Groqで利用状況を確認する'
  note.append(document.createElement('br'),link)
  }
  note.append(button('再送信',()=>{if(!controller)$('composer').requestSubmit()}))
@@ -47,7 +47,16 @@ function render(){
  }
  log.scrollTop=log.scrollHeight
 }
-function openChat(c){if(controller)return;chat=c;if(c)model.value=c.model;drawer.close();remember();save();draft(c?.messages.at(-1)?.role==='user'?c.messages.at(-1).content:'');render();statusText.textContent='Powered by Sakana AI'}
+function openChat(c){if(controller)return;chat=c;if(c){
+ model.value=c.model
+ if(!model.value){
+ model.selectedIndex=0
+ c.model=model.value
+ delete c.reason
+ if(c.messages.at(-1)?.role==='user')c.error='前のサービスで回答を取得できませんでした。Groqで再送できます。'
+ }
+ }
+ drawer.close();remember();save();draft(c?.messages.at(-1)?.role==='user'?c.messages.at(-1).content:'');render();statusText.textContent='Powered by Groq'}
 $('new').onclick=()=>openChat(null)
 drawer.querySelector('button').onclick=()=>drawer.close()
 $('history').onclick=()=>{
@@ -92,17 +101,18 @@ $('composer').onsubmit=async e=>{
  const wait=data.retryAfter?' 約'+data.retryAfter+'秒後に再送してください。':''
  chat.reason=data.reason
  const detail={
+ size:'会話が長すぎます。入力を短くするか、新しいチャットを開始してください。',
  busy:'このサイトで複数の回答を処理中です。完了後に再送してください。',
- billing:'Sakana AIの支払い設定または残高を確認してください。'+(model.value==='sakana-namazu'?'Namazuは従量課金です。':''),
- quota:'Sakana AIから利用枠に関するエラーが返りました。契約と利用枠を確認してください。'+wait,
- capacity:'Sakana AIが混み合っています。'+(wait||'少し待って再送してください。'),
- rate:'Sakana AIが短時間のリクエストを制限しています。'+(wait||'少し待って再送してください。'),
- limited:'Sakana AIが送信を受け付けませんでした（429）。利用枠の消費や一時的な制限など、原因は特定できません。'
+ billing:'Groqの支払い設定または残高を確認してください。',
+ quota:'Groqから利用枠に関するエラーが返りました。契約と利用枠を確認してください。'+wait,
+ capacity:'Groqが混み合っています。'+(wait||'少し待って再送してください。'),
+ rate:'Groqのリクエスト数またはトークン数の制限に達しました。'+(wait||'少し待って再送してください。'),
+ limited:'Groqが送信を受け付けませんでした（429）。利用枠の消費や一時的な制限など、原因は特定できません。'
  }[data.reason]
  throw Error(detail||({401:'APIキーが無効です。',402:'APIの残高を確認してください。',413:'入力を短くしてください。',503:'サーバーが起動中です。少し待って再送してください。',504:'応答がタイムアウトしました。',403:'このモデルの利用権限を確認してください。',429:'サイトへの接続が制限されています。少し待って再送してください。',400:'入力を短くしてお試しください。'})[data.status||r.status]||'回答を取得できません。再送してください。')
  }
  chat.messages.push({role:'assistant',name:model.selectedOptions[0].text,content:data.answer})
- save();statusText.textContent='Powered by Sakana AI'
+ save();statusText.textContent='Powered by Groq'
  }catch(err){chat.error=err.name==='AbortError'?'停止しました。':err instanceof TypeError?'通信に失敗しました。接続を確認してください。':err.message
  save();input.value=content;input.oninput();statusText.textContent='入力内容を編集して再送できます'}
  finally{controller=null;for(const b of [model,$('history'),$('new'),$('attach'),input])b.disabled=false;$('send').innerHTML=up;$('send').title='送信';render()}
