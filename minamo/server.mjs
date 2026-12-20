@@ -12,32 +12,41 @@ createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
  if(path==='/healthz')return end(200,'ok')
  if(files.has(path)){const [file,type]=files.get(path);res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(file)}
- if(!['/chat','/unlock','/check'].includes(path)||req.method!=='POST')return end(404,'')
+ if(!['/chat','/unlock'].includes(path)||req.method!=='POST')return end(404,'')
  const code=Buffer.from(req.headers.authorization||'')
  const expected=Buffer.from('Bearer '+ACCESS_CODE)
  if(code.length!==expected.length||!timingSafeEqual(code,expected))return end(401,'')
  if(path==='/unlock')return end(200,true)
- if(busy>=3)return end(429,'')
+ if(busy>=3)return end(429,{reason:'busy'})
  busy++
  try{
  const headers={Authorization:'Bearer '+SAKANA_API_KEY,'Content-Type':'application/json'}
- if(path==='/check'){
- const r=await fetch('https://api.sakana.ai/v1/models',{headers,signal:AbortSignal.timeout(12000)})
- return end(200,{status:r.status})}
  let body=''
  req.setEncoding('utf8')
  for await(const chunk of req){body+=chunk;if(body.length>100000)return end(413,'')}
  const {model,messages}=JSON.parse(body)
  if(!['sakana-namazu','fugu'].includes(model)||!Array.isArray(messages)||!messages.length||messages.length>25||messages.some(m=>!['user','assistant'].includes(m.role)||typeof m.content!=='string'))return end(400,'')
- const r=await fetch('https://api.sakana.ai/v1/chat/completions',{method:'POST',headers,signal:AbortSignal.timeout(180000),body:JSON.stringify({model,messages:messages.map(({role,content})=>({role,content}))})})
- if(!r.ok){console.warn('Sakana response',model,r.status);return end(502,{status:r.status})}
+ const abort=new AbortController()
+ res.once('close',()=>abort.abort())
+ const r=await fetch('https://api.sakana.ai/v1/chat/completions',{method:'POST',headers,signal:AbortSignal.any([abort.signal,AbortSignal.timeout(180000)]),body:JSON.stringify({model,messages:messages.map(({role,content})=>({role,content}))})})
+ if(!r.ok){
+ const payload=await r.json().catch(()=>null)
+ const error=payload?.error??payload
+ const info=[error?.code,error?.type,error?.message,typeof error==='string'?error:''].join(' ').toLowerCase().replace(/[_-]/g,' ')
+ const delay=r.headers.get('retry-after')
+ const seconds=delay?Math.ceil(/^\d+$/.test(delay)?Number(delay):(Date.parse(delay)-Date.now())/1000):0
+ const retryAfter=seconds>0&&seconds<86401?seconds:0
+ let reason='unknown'
+ if(r.status===402||/insufficient (funds|credit|balance)|billing|payment|credit balance|out of credits|no credits|balance is|prepaid|pay as you go|残高/.test(info))reason='billing'
+ else if(/quota|spending limit|usage limit|budget|allowance|monthly limit|daily limit/.test(info))reason='quota'
+ else if(/capacity|overload|concurren|too many simultaneous/.test(info))reason='capacity'
+ else if(r.status===429&&(retryAfter||/per minute|per second|requests per|tokens per|temporarily/.test(info)))reason='rate'
+ else if(r.status===429)reason='limited'
+ console.warn('Sakana response',model,r.status,reason,retryAfter)
+ return end(502,{status:r.status,reason,retryAfter})
+ }
  const answer=(await r.json()).choices?.[0]?.message?.content
  if(!answer){console.warn('Sakana empty completion');return end(502,{})}
  end(200,{answer})
  }catch(e){console.warn('Request failed',e.name);end(502,{status:e.name==='TimeoutError'?504:502})}finally{busy--}
 }).listen(PORT,'0.0.0.0')
-
-fetch('https://api.sakana.ai/v1/models',{headers:{Authorization:'Bearer '+SAKANA_API_KEY},signal:AbortSignal.timeout(12000)})
- .then(async r=>{const data=await r.json().catch(()=>({}))
- console.info('Sakana models status',r.status,'Namazu',data.data?.some(m=>m.id==='sakana-namazu'),'Fugu',data.data?.some(m=>m.id==='fugu'))})
- .catch(e=>console.warn('Model check failed',e.name))
