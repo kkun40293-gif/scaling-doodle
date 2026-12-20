@@ -1,10 +1,10 @@
 import {createServer} from 'node:http'
 import {readFileSync} from 'node:fs'
-import {timingSafeEqual} from 'node:crypto'
-const {PORT=3000,GROQ_API_KEY,ACCESS_CODE}=process.env
-if (!ACCESS_CODE || !GROQ_API_KEY) throw Error('Missing configuration')
+const {PORT=3000,GROQ_API_KEY}=process.env
+if (!GROQ_API_KEY) throw Error('Missing configuration')
 const files=new Map(['index.html','style.css','app.js','sea.js'].map((name,i)=>['/'+(i?name:''),[readFileSync('public/'+name),['text/html','text/css','text/javascript','text/javascript'][i]]]))
 let busy=0
+const sent=[]
 createServer(async(req,res)=>{
  const end=(status,data)=>{res.writeHead(status,{'Content-Type':'application/json'});res.end(JSON.stringify(data))}
  res.setHeader('Cache-Control','no-store')
@@ -12,11 +12,9 @@ createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
  if(path==='/healthz')return end(200,'ok')
  if(files.has(path)){const [file,type]=files.get(path);res.writeHead(200,{'Content-Type':type+'; charset=utf-8'});return res.end(file)}
- if(!['/chat','/unlock'].includes(path)||req.method!=='POST')return end(404,'')
- const code=Buffer.from(req.headers.authorization||'')
- const expected=Buffer.from('Bearer '+ACCESS_CODE)
- if(code.length!==expected.length||!timingSafeEqual(code,expected))return end(401,'')
- if(path==='/unlock')return end(200,true)
+ if(path!=='/chat'||req.method!=='POST')return end(404,'')
+ if(req.headers['content-type']?.split(';')[0]!=='application/json')return end(415,{})
+ if(req.headers['sec-fetch-site']==='cross-site')return end(403,{})
  if(busy>=3)return end(429,{reason:'busy'})
  busy++
  try{
@@ -26,6 +24,10 @@ createServer(async(req,res)=>{
  for await(const chunk of req){body+=chunk;if(body.length>100000)return end(413,'')}
  const {model,messages}=JSON.parse(body)
  if(!['openai/gpt-oss-20b','openai/gpt-oss-120b'].includes(model)||!Array.isArray(messages)||!messages.length||messages.length>25||messages.some(m=>!['user','assistant'].includes(m.role)||typeof m.content!=='string'))return end(400,'')
+ const now=Date.now()
+ while(sent.length && sent[0]<=now-60000)sent.shift()
+ if(sent.length>=12)return end(429,{reason:'localRate',retryAfter:Math.ceil((sent[0]+60000-now)/1000)})
+ sent.push(now)
  const abort=new AbortController()
  res.once('close',()=>abort.abort())
  const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers,signal:AbortSignal.any([abort.signal,AbortSignal.timeout(180000)]),body:JSON.stringify({model,reasoning_effort:'low',messages:messages.map(({role,content})=>({role,content}))})})

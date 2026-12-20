@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const input=$('input'),log=$('log'),model=$('model'),drawer=$('drawer'),login=$('login'),statusText=$('status')
+const input=$('input'),log=$('log'),model=$('model'),drawer=$('drawer'),statusText=$('status')
 const icon=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>'
 const up=icon('M12 20V4m-7 7 7-7 7 7')
 $('send').innerHTML=up
@@ -15,7 +15,7 @@ input.oninput=()=>{input.style.height='auto';input.style.height=input.scrollHeig
 input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();$('composer').requestSubmit()}}
 $('attach').onclick=()=>$('file').click()
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>48000||!/[.](txt|csv|md)$/i.test(f.name))return alert('短いテキストファイルを選択してください。');const v=input.value+'\n'+await f.text();if(v.length>12000)return alert('12,000文字以内にしてください。');draft(v)}
-let chats=JSON.parse(localStorage.minamo||'[]'),chat,controller,pass=sessionStorage.pass||''
+let chats=JSON.parse(localStorage.minamo||'[]'),chat,controller
 function remember(){
  if(chat){chat.id ||= crypto.randomUUID();sessionStorage.currentChat=chat.id}
  else sessionStorage.removeItem('currentChat')
@@ -64,20 +64,14 @@ $('history').onclick=()=>{
  if(!chats.length)$('list').textContent='まだ履歴はありません'
  for(const c of chats){const r=document.createElement('div');r.className='row';r.append(button(c.messages[0].content.slice(0,35),()=>openChat(c)),button('削除',()=>{if(confirm('この会話を削除しますか？')){chats=chats.filter(x=>x!==c);save();if(chat===c)openChat(null);r.remove()}}));$('list').append(r)}
  drawer.showModal()}
-$('lock').onclick=()=>{sessionStorage.removeItem('pass');location.reload()}
-function request(path,data,signal){return fetch('/'+path,{method:'POST',headers:{Authorization:'Bearer '+pass,'Content-Type':'application/json'},body:JSON.stringify(data),signal})}
-login.oncancel=e=>e.preventDefault()
+sessionStorage.removeItem('pass')
+function request(path,data,signal){return fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal})}
 function restore(){
  if(!sessionStorage.currentChat)return
  const c=chats.find(x=>x.id===sessionStorage.currentChat)
  if(c)openChat(c)
 }
-if(!pass)login.showModal()
-else restore()
-$('auth').onsubmit=async e=>{e.preventDefault();pass=$('code').value.trim();try{
- if(!(await request('unlock')).ok){$('error').textContent='パスコードが違います。';return}
- sessionStorage.pass=pass;$('code').value='';login.close();if(!chat)restore();input.focus()
- }catch{$('error').textContent='接続できませんでした。'}}
+restore()
 $('composer').onsubmit=async e=>{
  e.preventDefault()
  if(controller){controller.abort();return}
@@ -95,13 +89,13 @@ $('composer').onsubmit=async e=>{
  try{
  const messages=chat.messages.slice(-25);while(messages.length>1&&JSON.stringify(messages).length>85000)messages.splice(0,2)
  const r=await request('chat',{messages,model:model.value},controller.signal)
- if(r.status===401){login.showModal();throw Error('もう一度ログインしてください。')}
  const data=await r.json().catch(()=>({}))
  if(!data.answer){
  const wait=data.retryAfter?' 約'+data.retryAfter+'秒後に再送してください。':''
  chat.reason=data.reason
  const detail={
  size:'会話が長すぎます。入力を短くするか、新しいチャットを開始してください。',
+ localRate:'このサイトの送信回数が上限に達しました。'+wait,
  busy:'このサイトで複数の回答を処理中です。完了後に再送してください。',
  billing:'Groqの支払い設定または残高を確認してください。',
  quota:'Groqから利用枠に関するエラーが返りました。契約と利用枠を確認してください。'+wait,
