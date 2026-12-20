@@ -16,6 +16,10 @@ input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia(
 $('attach').onclick=()=>$('file').click()
 $('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;e.target.value='';if(f.size>48000||!/[.](txt|csv|md)$/i.test(f.name))return alert('短いテキストファイルを選択してください。');const v=input.value+'\n'+await f.text();if(v.length>12000)return alert('12,000文字以内にしてください。');draft(v)}
 let chats=JSON.parse(localStorage.minamo||'[]'),chat,controller,pass=sessionStorage.pass||''
+function remember(){
+ if(chat){chat.id ||= crypto.randomUUID();sessionStorage.currentChat=chat.id}
+ else sessionStorage.removeItem('currentChat')
+}
 function save(){try{localStorage.minamo=JSON.stringify(chats)}catch{alert('履歴を保存できません。古い履歴を削除してください。')}}
 function button(label,fn){let b=document.createElement('button');b.textContent=label;b.onclick=fn;return b}
 function render(){
@@ -28,9 +32,16 @@ function render(){
  if(m.role==='assistant')a.append(button('コピー',async e=>{const b=e.currentTarget;await navigator.clipboard.writeText(m.content);b.textContent='コピーしました'}))
  log.append(a)}
  if(controller)log.append('回答を作成中…')
+ else if(chat?.messages.at(-1)?.role==='user'){
+ const note=document.createElement('article')
+ note.setAttribute('role','alert')
+ note.textContent=chat.error||'回答の取得が中断されました。'
+ note.append(button('再送信',()=>{if(!controller)$('composer').requestSubmit()}))
+ log.append(note)
+ }
  log.scrollTop=log.scrollHeight
 }
-function openChat(c){if(controller)return;chat=c;if(c)model.value=c.model;drawer.close();draft('');render();statusText.textContent='Powered by Sakana AI'}
+function openChat(c){if(controller)return;chat=c;if(c)model.value=c.model;drawer.close();remember();save();draft(c?.messages.at(-1)?.role==='user'?c.messages.at(-1).content:'');render();statusText.textContent='Powered by Sakana AI'}
 $('new').onclick=()=>openChat(null)
 drawer.querySelector('button').onclick=()=>drawer.close()
 $('history').onclick=()=>{
@@ -41,10 +52,16 @@ $('history').onclick=()=>{
 $('lock').onclick=()=>{sessionStorage.removeItem('pass');location.reload()}
 function request(path,data,signal){return fetch('/'+path,{method:'POST',headers:{Authorization:'Bearer '+pass,'Content-Type':'application/json'},body:JSON.stringify(data),signal})}
 login.oncancel=e=>e.preventDefault()
+function restore(){
+ if(!sessionStorage.currentChat)return
+ const c=chats.find(x=>x.id===sessionStorage.currentChat)
+ if(c)openChat(c)
+}
 if(!pass)login.showModal()
+else restore()
 $('auth').onsubmit=async e=>{e.preventDefault();pass=$('code').value.trim();try{
  if(!(await request('unlock')).ok){$('error').textContent='パスコードが違います。';return}
- sessionStorage.pass=pass;$('code').value='';login.close();input.focus()
+ sessionStorage.pass=pass;$('code').value='';login.close();if(!chat)restore();input.focus()
  try{const {status}=await (await request('check')).json();if(status===401||status===403)statusText.textContent='APIキーを確認してください'}catch{}
  }catch{$('error').textContent='接続できませんでした。'}}
 $('composer').onsubmit=async e=>{
@@ -52,7 +69,11 @@ $('composer').onsubmit=async e=>{
  if(controller){controller.abort();return}
  const content=input.value.trim();if(!content)return
  const prev=chat
- chat={model:model.value,messages:[...(prev?.messages||[]),{role:'user',content}]}
+ const history=[...(prev?.messages||[])]
+ if(history.at(-1)?.role==='user')history.pop()
+ chat={id:prev?.id,model:model.value,messages:[...history,{role:'user',content}]}
+ chats=[chat,...chats.filter(c=>c!==prev)]
+ remember();save()
  controller=new AbortController()
  for(const b of [model,$('history'),$('new'),$('attach'),input])b.disabled=true
  $('send').innerHTML=icon('M6 6H18V18H6Z');$('send').title='停止';statusText.textContent='回答を作成中…'
@@ -61,10 +82,11 @@ $('composer').onsubmit=async e=>{
  const messages=chat.messages.slice(-25);while(messages.length>1&&JSON.stringify(messages).length>85000)messages.splice(0,2)
  const r=await request('chat',{messages,model:model.value},controller.signal)
  if(r.status===401){login.showModal();throw Error('もう一度ログインしてください。')}
- const data=await r.json()
- if(!data.answer)throw Error(({401:'APIキーが無効です。',402:'APIの残高を確認してください。',403:'このモデルの利用権限を確認してください。',429:'利用上限です。時間を置いてください。',400:'入力を短くしてお試しください。'})[data.status||r.status]||'回答を取得できません。再送してください。')
+ const data=await r.json().catch(()=>({}))
+ if(!data.answer)throw Error(({401:'APIキーが無効です。',402:'APIの残高を確認してください。',413:'入力を短くしてください。',503:'サーバーが起動中です。少し待って再送してください。',504:'応答がタイムアウトしました。',403:'このモデルの利用権限を確認してください。',429:'利用上限です。時間を置いてください。',400:'入力を短くしてお試しください。'})[data.status||r.status]||'回答を取得できません。再送してください。')
  chat.messages.push({role:'assistant',name:model.selectedOptions[0].text,content:data.answer})
- chats=[chat,...chats.filter(c=>c!==prev)];save();statusText.textContent='Powered by Sakana AI'
- }catch(err){chat=prev;input.value=content;input.oninput();statusText.textContent=err.name==='AbortError'?'停止しました':err.message}
+ save();statusText.textContent='Powered by Sakana AI'
+ }catch(err){chat.error=err.name==='AbortError'?'停止しました。':err instanceof TypeError?'通信に失敗しました。接続を確認してください。':err.message
+ save();input.value=content;input.oninput();statusText.textContent='入力内容を編集して再送できます'}
  finally{controller=null;for(const b of [model,$('history'),$('new'),$('attach'),input])b.disabled=false;$('send').innerHTML=up;$('send').title='送信';render()}
 }
