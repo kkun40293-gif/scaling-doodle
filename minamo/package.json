@@ -1,0 +1,1 @@
+{"name":"minamo","private":true,"scripts":{"start":"node server.mjs"},"engines":{"node":">=22"}}
