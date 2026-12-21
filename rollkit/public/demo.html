@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f6fa">
+<title>RollKit | 自動化デモ</title>
+<link rel="icon" href="/bot.svg">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/demo.css">
+<script defer src="/demo.js"></script>
+</head>
+<body>
+<header><div class="bar"><span class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect x="2" y="2" width="32" height="32" rx="10" fill="#4e47eb"/><path d="M10 9h9v4h-5v5h-4zm16 18h-9v-4h5v-5h4" fill="white"/><circle cx="19" cy="17" r="2.8" fill="#c9ff85"/></svg>RollKit</span><a class="tag" href="/">登録ガイドに戻る</a></div></header>
+<main>
+<div class="hero">
+  <div><div class="eyebrow">SIMULATION</div><h1>自動化デモ</h1>
+  <p>架空のアカウントを1件作り、指定したIDをフォローします。</p></div>
+  <img width="212" height="152" src="/bot.svg" alt="">
+</div>
+<div class="layout">
+  <section class="settings">
+    <h2>デモ設定 <i>シミュレーション専用</i></h2>
+    <label for="target">フォロー先のID</label>
+    <div class="pair"><input id="target" value="12345678" autocomplete="off" inputmode="numeric" aria-describedby="hint"></div>
+    <p class="help" id="hint">サンプルのIDのままでも試せます。</p>
+    <button type="button" id="play">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 4v16l13-8z"/></svg>
+      <span>デモを実行</span>
+    </button>
+    <p class="notice">Robloxへの送信や実際の登録・フォローは行いません。</p>
+  </section>
+  <section class="log">
+    <div class="loghead"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>デモ実行ログ</h2><span id="state">待機中</span></div>
+    <div id="lines" role="log" aria-live="polite"><p>「デモを実行」を押すと、ここに結果が表示されます。</p></div>
+    <noscript>デモにはJavaScriptが必要です。</noscript>
+  </section>
+</div>
+<section class="preview" aria-label="デモの結果">
+  <div class="account"><div class="icon" aria-hidden="true">A</div><div><small>作成したアカウント</small><b id="account">未作成</b></div></div>
+  <div class="arrow" id="edge">未フォロー</div>
+  <div class="account"><div class="icon" aria-hidden="true">B</div><div><small>フォロー先のID</small><b id="destination">12345678</b></div></div>
+</section>
+<footer>結果はこのページ内だけに表示され、再実行するとリセットされます。</footer>
+</main>
+</body></html>

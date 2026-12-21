@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { lookup } from './lookup.mjs';
 
 const assets = new Map([
+  ['/demo','demo.html','text/html'], ['/demo.js','demo.js','text/javascript'],
+  ['/demo.css','demo.css','text/css'],
   ['/', 'index.html','text/html'], ['/app.js','app.js','text/javascript'],
   ['/style.css','style.css','text/css'], ['/bot.svg','bot.svg','image/svg+xml']
 ].map(([path,file,mime])=>[path,[mime,readFileSync(new URL('./public/'+file,import.meta.url))]]));
@@ -10,7 +12,7 @@ const assets = new Map([
 let attempts = [];
 
 const server = http.createServer(async (req,res)=>{
-  res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'");
+  res.setHeader('Content-Security-Policy', `default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; connect-src ${req.url === '/demo' ? "'none'" : "'self'"}; base-uri 'none'; frame-ancestors 'none'; form-action 'none'`);
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');

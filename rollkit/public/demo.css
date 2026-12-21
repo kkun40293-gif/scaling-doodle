@@ -1,0 +1,35 @@
+.tag{color:#4740c9;text-decoration:none}
+.settings h2{justify-content:space-between}
+#play{margin-top:22px;background:#5046e6;color:white;width:100%;border-radius:12px;height:52px;box-shadow:0 4px 0 #352caf}
+#play:enabled:hover{background:#4035d1}
+input[aria-invalid=true]{color:#9b361f}
+.pair:has(input[aria-invalid=true]) + .help{color:#9b361f}
+.notice{line-height:1.75;text-align:left}
+#lines p{color:#b7bed7;margin-top:12px}
+.entry span{overflow-wrap:anywhere}
+.preview,.account,.icon,.arrow{display:flex;align-items:center}
+.preview{margin-top:20px;justify-content:space-around;gap:18px}
+.account{gap:12px}
+.icon{border-radius:15px;width:48px;height:48px;justify-content:center;font:bold 20px system-ui;color:#4b42cf;background:#efefff}
+.account:last-child .icon{color:#096547;background:#d2fae8}
+.account b,small{display:block}
+small{color:#656d85;font-size:12px;margin-bottom:5px}
+.account b{font:600 16px ui-monospace,monospace}
+.arrow{font-size:12px;color:#656d85;gap:10px;justify-content:center}
+.arrow:after{content:'→';font-size:20px}
+.arrow.done{color:#067451;font-weight:700}
+@media(max-width:750px){
+  .hero{margin-top:20px}
+  .hero img{top:-3px}
+  .hero p{padding-right:16%;line-height:1.65}
+  .log{min-height:236px}
+  .preview{margin-top:16px;flex-direction:column;align-items:flex-start;gap:10px}
+  .arrow{flex-direction:row-reverse;margin-left:15px}
+  .arrow:after{content:'↓'}
+  .entry{gap:10px;margin-top:8px}
+  #lines:after{margin-top:10px}
+  .settings h2{margin-bottom:12px}
+  .settings label{margin-top:10px}
+  .notice{font-size:11px}
+  #play{margin-top:15px}
+}
