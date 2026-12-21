@@ -10,7 +10,7 @@ const assets = new Map(['index.html','style.css','client.mjs','core.mjs'].map(fi
    readFileSync(new URL(file, import.meta.url))]
 ]));
 
-export async function lookup(username, request = fetch) {
+export async function lookup(username, request = fetch, cooldown = () => {}) {
   try {
     const res = await request(endpoint, {
       method:'POST', redirect:'error', signal:AbortSignal.timeout(10000),
@@ -18,8 +18,13 @@ export async function lookup(username, request = fetch) {
       body:JSON.stringify({username})
     });
     const data = await res.json().catch(() => null);
+    const reset = res.headers.get('x-ratelimit-remaining') === '0'
+      ? Math.ceil(Number(res.headers.get('x-ratelimit-reset-after')) || 0) : 0;
+    if (reset > 0) cooldown(reset);
     if (res.status === 429) {
-      const retry = Math.max(60, Math.ceil(Number(data?.retry_after) || 0), Math.ceil(Number(res.headers.get('retry-after')) || 0));
+      const header = res.headers.get('retry-after');
+      const seconds = Number.isFinite(Number(header)) ? Number(header) : (Date.parse(header) - Date.now()) / 1000;
+      const retry = Math.max(60, reset, Math.ceil(Number(data?.retry_after) || 0), Math.ceil(seconds || 0));
       return {status:'limited', retry};
     }
     if (res.status === 401 || res.status === 403 || data?.captcha_key || data?.captcha_sitekey) return {status:'blocked'};
@@ -74,13 +79,15 @@ export function buildServer(request = fetch, now = Date.now) {
     }
     recent.push(at);
     next = at + 20000;
-    const result = await lookup(username, request);
+    const result = await lookup(username, request, seconds => {
+      next = Math.max(next, now() + seconds * 1000);
+    });
     if (result.status === 'limited') {
       next = Math.max(next, now() + result.retry * 1000);
       res.setHeader('Retry-After', String(result.retry));
       return json(429,result);
     }
-    if (result.status === 'blocked') next = now() + 3600000;
+    if (result.status === 'blocked') next = Math.max(next, now() + 3600000);
     return json(200,result);
   });
 }

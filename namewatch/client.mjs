@@ -3,7 +3,8 @@ import {normalize, webhookURL, notify} from './core.mjs';
 const el = id => document.getElementById(id);
 const handle = el('handle'), hook = el('hook'), interval = el('interval');
 const start = el('start'), stop = el('stop'), test = el('test');
-const clock = ms => new Date(ms).toLocaleTimeString('ja-JP',{hour12:false,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const clock = ms => new Date(ms).toLocaleTimeString('ja-JP',{hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const due = ms => (new Date(ms).toDateString() === new Date().toDateString() ? '' : '翌日 ') + clock(ms);
 let active, testing = false, sending = false;
 function controls() {
   start.hidden = !!active;
@@ -28,7 +29,7 @@ function announce(id, text, failed = false) {
 }
 function finish() {
   if (active) {
-    clearTimeout(active.timer);
+    window.clearTimeout(active.timer);
     active.controller.abort();
     active = null;
   }
@@ -62,7 +63,7 @@ test.onclick = async () => {
   announce('testResult','テスト送信中…');
   try {
     await notify(url, '');
-    announce('testResult','テスト通知が届きました。');
+    announce('testResult','Discordがテスト通知を受け付けました。');
   } catch { announce('testResult','送信を確認できません。URLとチャンネルを確認してください。',true); }
   testing = false;
   controls();
@@ -105,17 +106,22 @@ async function check(job) {
   const retry = Number(data?.retry);
   const validRetry = retry > 0 && retry <= 86400;
   const again = job.interval && (taken || offline || (limited && validRetry));
-  const badge = again ? '定期確認中' : taken ? '完了' : '停止中';
+  const badge = again ? (limited ? '再開待ち' : '定期確認中') : taken ? '完了' : '停止中';
+  const delay = Math.max(job.interval, limited && validRetry ? retry * 1000 + 1000 : 0);
   if (taken) render('taken',badge,'空きなし',name + ' は現在利用できません。');
-  else if (limited) render('limited',badge,'確認回数の制限中',validRetry ? 'あと約' + Math.ceil(retry) + '秒は照会できません。' : '時間をおいてから再度お試しください。');
+  else if (limited) {
+    const info = again ? due(now + delay) + ' に自動で再確認します。タブを開いたままにしてください。'
+      : validRetry ? due(now + delay) + ' 以降にもう一度お試しください。'
+      : '時間をおいてから再度お試しください。';
+    render('limited',badge,'照会回数の制限中',info);
+  }
   else {
     const detail = {offline:'通信できませんでした。ネットワークを確認してください。',invalid:'Discordがこの名前を受け付けませんでした。',blocked:'Discordが照会を制限したため、チェックを停止しました。'}[data?.status];
     render('unknown',badge,'判定できません',detail || 'Discordから明確な結果を取得できず、停止しました。');
   }
   if (!again) return finish();
-  const delay = Math.max(job.interval, limited ? retry * 1000 + 1000 : 0);
-  el('next').textContent = clock(now+delay);
-  job.timer = setTimeout(()=>check(job),delay);
+  el('next').textContent = due(now+delay);
+  job.timer = window.setTimeout(()=>check(job),delay);
 }
 
 el('form').onsubmit = event => {

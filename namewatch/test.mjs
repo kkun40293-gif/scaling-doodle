@@ -59,3 +59,64 @@ test('HTTP validation, health check and rate limits',async t=>{
   assert.equal((await post(q)).status,429);
   assert.equal(calls,2);
 });
+
+test('respect the longest limit even if a successful reply consumed the last request',async()=>{
+  const headers = {'X-RateLimit-Remaining':'0','X-RateLimit-Reset-After':'200.25','Retry-After':'350'};
+  let wait = 0;
+  const result = await lookup('sample',async()=>Response.json({taken:false},{headers}),s=>wait=s);
+  assert.equal(wait,201);
+  assert.equal(result.status,'available');
+  const rate = await lookup('sample',async()=>Response.json({retry_after:300},{headers,status:429}));
+  assert.equal(rate.retry,350);
+});
+
+test('a tab waits for rate limits, stops on availability and sends one webhook',async t=>{
+  const fields = {};
+  function el(id) {
+    return fields[id] ??= {id,value:'',classList:{toggle(){}},dataset:{},focus(){}};
+  }
+  globalThis.document={getElementById:el};
+  globalThis.window={addEventListener(){}};
+  globalThis.matchMedia=()=>({matches:false});
+  let timer=null, delay, results=['taken','limited','available','taken','unknown','blocked'], notifyCount=0;
+  window.setTimeout=(fn,ms)=>{timer=fn;delay=ms;return 1};
+  window.clearTimeout=()=>{timer=null};
+  t.mock.method(globalThis,'fetch',async (url,opts)=>{
+    if(url==='/check') {
+      assert.deepEqual(JSON.parse(opts.body),{username:'demo_42'});
+      const status = results.shift();
+      if(status==='limited') return Response.json({status,retry:800},{status:429});
+      return Response.json({status});
+    }
+    notifyCount++;
+    return Response.json({id:'1'});
+  });
+  t.after(()=>{delete globalThis.document;delete globalThis.window;delete globalThis.matchMedia});
+  await import('./client.mjs');
+  const submit=async()=>{el('form').onsubmit({preventDefault(){}});await new Promise(setImmediate)};
+  el('handle').value='@Demo_42';
+  el('interval').value='10';
+  el('hook').value='https://discord.com/api/webhooks/123456789012345678/'+'b'.repeat(64);
+  await submit();
+  assert.equal(el('status').textContent,'空きなし');
+  assert.equal(delay,600000);
+  await timer();
+  assert.equal(delay,801000);
+  assert.ok(el('detail').textContent.includes(el('next').textContent));
+  assert.equal(notifyCount,0);
+  await timer();
+  assert.equal(el('status').textContent,'空きあり');
+  assert.equal(el('delivery').textContent,'Webhook通知を送信しました。');
+  assert.equal(timer,null);
+  assert.equal(notifyCount,1);
+  await submit();
+  el('stop').onclick();
+  assert.equal(timer,null);
+  await submit();
+  assert.equal(el('status').textContent,'判定できません');
+  assert.equal(timer,null);
+  await submit();
+  assert.equal(timer,null);
+  assert.equal(notifyCount,1);
+  assert.equal(results.length,0);
+});
