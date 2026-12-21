@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0f14">
+<title>Namewatch | Discordユーザー名チェッカー</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%2360efcb'/%3E%3Ctext fill='%230a1620' x='6' y='29' font-family='sans-serif' font-size='28'%3E%40%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/client.mjs"></script>
+</head>
+<body>
+<header>
+<div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="currentColor"/><g stroke="#0b1b1b" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M28 18a10 10 0 1 1-10-10M23 18a5 5 0 1 1-5-5m0 5 9-9"/></g></svg>Namewatch</div>
+<button id="help" class="text"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 5 2.3q-2 1-2 2.7m0 3h.01"/></svg>使い方</button>
+</header>
+<main>
+<div class="intro"><p class="tag"><i></i> DISCORD USERNAME</p>
+<h1>ユーザー名の空きチェック</h1>
+<p>希望の名前を確認して、空きが出たら Discord に通知します。</p></div>
+<div class="grid">
+<form id="form" autocomplete="off" novalidate>
+<label for="handle">ユーザー名</label>
+<div class="field"><span class="at">@</span><input id="handle" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="64" placeholder="your_name" aria-describedby="hint"><span id="length">0 / 32</span></div>
+<small id="hint">半角英数字・ピリオド・アンダースコアで2〜32文字</small>
+<div class="line"><label for="hook">Discord Webhook URL <span class="optional">任意</span></label>
+<button id="test" type="button" class="text" disabled>テスト送信</button></div>
+<div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-5 10-1 1a5 5 0 0 1-7-7l5-5a5 5 0 0 1 7 0m0-3 1-1a5 5 0 1 1 7 7l-5 5a5 5 0 0 1-7 0" transform="translate(1 1) scale(.91)"/></svg>
+<input id="hook" type="password" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="300" placeholder="https://discord.com/api/webhooks/…" aria-describedby="privacy"></div>
+<small id="privacy">URLは保存せず、このタブからDiscordに直接送信します。</small>
+<p id="testResult" role="status"></p>
+<div class="options"><div class="line"><label for="interval">再チェック</label><select id="interval"><option value="0">今回のみ</option><option value="10" selected>10分ごと</option><option value="30">30分ごと</option><option value="60">1時間ごと</option></select></div>
+<small id="modeHint">このタブを開いている間、空きが出るまで確認します。</small></div>
+<p id="error" role="alert"></p>
+<button class="primary" id="start" disabled><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span id="startText">チェックを開始</span></button>
+<button class="primary stop" hidden id="stop" type="button">チェックを停止</button>
+</form>
+<section id="result" data-state="idle" aria-label="チェック結果">
+<div class="cardHeading"><span>チェック結果</span><span class="badge" id="badge">未開始</span></div>
+<div class="reading">
+<svg class="radar" viewBox="0 0 200 200" aria-hidden="true">
+<defs><radialGradient id="glow"><stop offset="0" stop-color="currentColor" stop-opacity=".18"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient><linearGradient id="beam" x1="0" x2=".75" y1="0" y2=".65"><stop stop-color="currentColor" stop-opacity="0"/><stop offset="1" stop-color="currentColor" stop-opacity=".31"/></linearGradient></defs>
+<circle cx="100" cy="100" r="100" fill="url(#glow)"/>
+<g fill="none" stroke="currentColor" opacity=".32"><circle cx="100" cy="100" r="91" stroke-width="5" stroke-dasharray="1 6.147"/><circle cx="100" cy="100" r="83"/><circle cx="100" cy="100" r="58"/><circle cx="100" cy="100" r="33"/><path d="M100 3v64m0 66v64M3 100h64m66 0h64" stroke-dasharray="3 4"/></g>
+<g class="sweep"><path d="M100 100 86 18.2A83 83 0 0 1 169 53.9Z" fill="url(#beam)"/><path d="m100 100 69-46.1" stroke="currentColor" opacity=".85"/></g>
+<g fill="currentColor"><circle cx="56" cy="138" r="3"/><circle cx="151" cy="73" r="3.5"/><circle cx="151" cy="73" r="8" opacity=".24"/><circle cx="28" cy="59" r="2.5"/></g>
+<circle cx="100" cy="100" r="32" fill="#112127"/><text x="100" y="110" text-anchor="middle" fill="currentColor" font-size="34" font-weight="700">@</text>
+</svg>
+<div aria-live="polite" aria-atomic="true"><h2 id="status">待機中</h2><p id="detail">確認したいユーザー名を入力してください。</p>
+<p id="delivery"></p></div>
+</div>
+<dl><div><dt>最終チェック</dt><dd id="last">—</dd></div><div><dt>次回の予定</dt><dd id="next">—</dd></div></dl>
+</section>
+</div>
+<footer><span>Discord 非公式ツール</span><a href="https://support.discord.com/hc/ja/articles/12620128861463" target="_blank" rel="noreferrer">ユーザー名のルール ↗</a></footer>
+</main>
+<dialog id="guide" aria-labelledby="guideTitle"><h2 id="guideTitle">使い方</h2>
+<ol><li>取得したいユーザー名を1件入力します。英大文字は小文字に変換されます。</li><li>通知する場合は、Discordのチャンネル設定から「連携サービス」→「ウェブフック」で作成したURLを貼り付けます。「テスト送信」で実際に1通送れます。</li><li>間隔を選び、チェックを開始します。空きが出たら、設定した場合のみ1回通知して終了します。</li></ol>
+<p>定期チェック中はこのページを開いたままにしてください。タブを閉じるか再読み込みすると終了し、端末がスリープすると確認が遅れることがあります。</p>
+<p>登録時の判定を参考にしているため、既存アカウントでの変更や取得を保証するものではありません。名前の取得はDiscordで行ってください。</p>
+<button id="closeHelp" class="primary">閉じる</button></dialog>
+<noscript>チェックを利用するにはJavaScriptを有効にしてください。</noscript>
+</body></html>
