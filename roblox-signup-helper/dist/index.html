@@ -1,0 +1,1583 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Robloxの公式登録を進めるためのローカル入力補助ツール。入力内容は外部送信しません。">
+  <meta name="theme-color" content="#0b1020">
+  <title>Roblox Signup Helper</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f6f7fb;
+      --muted: #9da5ba;
+      --line: rgba(255, 255, 255, 0.11);
+      --panel: rgba(18, 25, 45, 0.78);
+      --panel-solid: #12192d;
+      --field: #0b1121;
+      --lime: #c9ff55;
+      --blue: #7aa2ff;
+      --red: #ff7f87;
+      --amber: #ffc861;
+      --shadow: 0 24px 70px rgba(0, 0, 0, 0.36);
+      --radius: 24px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background:
+        radial-gradient(circle at 8% 12%, rgba(122, 162, 255, 0.21), transparent 29rem),
+        radial-gradient(circle at 92% 83%, rgba(201, 255, 85, 0.13), transparent 25rem),
+        #080d19;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:focus-visible,
+    a:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid rgba(201, 255, 85, 0.55);
+      outline-offset: 3px;
+    }
+
+    .shell {
+      position: relative;
+      width: min(1180px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 24px 0 56px;
+    }
+
+    .ambient-grid {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      opacity: 0.27;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, black, transparent 82%);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 52px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--ink);
+      font-weight: 760;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      position: relative;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      transform: rotate(-8deg);
+      border: 2px solid var(--lime);
+      border-radius: 10px;
+      background: rgba(201, 255, 85, 0.08);
+      box-shadow: 0 0 26px rgba(201, 255, 85, 0.15);
+    }
+
+    .brand-mark::after {
+      content: "";
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      inset: 10px;
+      border-radius: 2px;
+      background: var(--lime);
+    }
+
+    .privacy-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 13px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.035);
+      color: #cbd1df;
+      font-size: 0.86rem;
+    }
+
+    .privacy-pill::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--lime);
+      box-shadow: 0 0 12px rgba(201, 255, 85, 0.7);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.06fr) minmax(360px, 0.94fr);
+      gap: 50px;
+      align-items: center;
+      margin-bottom: 44px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 0 18px;
+      color: var(--lime);
+      font-size: 0.79rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 28px;
+      height: 1px;
+      background: currentColor;
+    }
+
+    h1 {
+      max-width: 760px;
+      margin: 0;
+      font-size: clamp(3rem, 7vw, 6.6rem);
+      line-height: 0.92;
+      letter-spacing: -0.075em;
+      text-wrap: balance;
+    }
+
+    h1 span {
+      display: block;
+      color: transparent;
+      -webkit-text-stroke: 1.5px rgba(246, 247, 251, 0.72);
+    }
+
+    .hero-copy {
+      max-width: 620px;
+      margin: 28px 0 0;
+      color: var(--muted);
+      font-size: clamp(1rem, 2vw, 1.16rem);
+    }
+
+    .hero-facts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 22px;
+      margin: 28px 0 0;
+      padding: 0;
+      list-style: none;
+      color: #d8ddea;
+      font-size: 0.92rem;
+    }
+
+    .hero-facts li {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-facts li::before {
+      content: "✓";
+      display: grid;
+      width: 20px;
+      height: 20px;
+      place-items: center;
+      border-radius: 50%;
+      background: rgba(201, 255, 85, 0.12);
+      color: var(--lime);
+      font-size: 0.72rem;
+      font-weight: 900;
+    }
+
+    .hero-art {
+      position: relative;
+      min-height: 410px;
+    }
+
+    .block {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 26px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+    }
+
+    .block b {
+      font-size: 1.2rem;
+      letter-spacing: -0.04em;
+    }
+
+    .block-main {
+      width: 260px;
+      height: 260px;
+      top: 72px;
+      left: 46px;
+      transform: rotate(-8deg);
+      background: linear-gradient(145deg, rgba(122, 162, 255, 0.3), rgba(18, 25, 45, 0.76));
+    }
+
+    .block-main::before {
+      content: "";
+      width: 82px;
+      height: 82px;
+      border: 18px solid var(--field);
+      border-radius: 22px;
+      background: transparent;
+    }
+
+    .block-small {
+      width: 122px;
+      height: 122px;
+      right: 18px;
+      top: 20px;
+      transform: rotate(14deg);
+      background: rgba(201, 255, 85, 0.88);
+      color: #11180d;
+    }
+
+    .block-note {
+      width: 164px;
+      height: 96px;
+      right: 2px;
+      bottom: 20px;
+      transform: rotate(-3deg);
+      background: rgba(18, 25, 45, 0.9);
+      color: #d9deeb;
+      text-align: center;
+      font-size: 0.82rem;
+      line-height: 1.35;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .steps {
+      position: sticky;
+      top: 20px;
+      padding: 26px;
+    }
+
+    .section-kicker {
+      margin: 0 0 7px;
+      color: var(--lime);
+      font-size: 0.76rem;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3vw, 2.1rem);
+      letter-spacing: -0.045em;
+    }
+
+    .step-list {
+      display: grid;
+      gap: 12px;
+      margin: 26px 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .step-button {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 42px 1fr auto;
+      gap: 13px;
+      align-items: center;
+      padding: 13px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      background: transparent;
+      color: #cfd5e3;
+      text-align: left;
+      cursor: pointer;
+      transition: 160ms ease;
+    }
+
+    .step-button:hover {
+      border-color: var(--line);
+      background: rgba(255, 255, 255, 0.035);
+    }
+
+    .step-button.active {
+      border-color: rgba(201, 255, 85, 0.34);
+      background: rgba(201, 255, 85, 0.07);
+      color: var(--ink);
+    }
+
+    .step-number {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--field);
+      color: var(--muted);
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+
+    .step-button.active .step-number,
+    .step-button.done .step-number {
+      border-color: transparent;
+      background: var(--lime);
+      color: #11180d;
+    }
+
+    .step-label {
+      display: grid;
+      gap: 2px;
+    }
+
+    .step-label strong {
+      font-size: 0.95rem;
+    }
+
+    .step-label small {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .step-status {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .progress-line {
+      height: 6px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #080d18;
+    }
+
+    .progress-line span {
+      display: block;
+      width: 25%;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--lime), #e7ffab);
+      transition: width 220ms ease;
+    }
+
+    .privacy-note {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 10px;
+      margin-top: 21px;
+      padding: 15px;
+      border: 1px solid rgba(122, 162, 255, 0.22);
+      border-radius: 15px;
+      background: rgba(122, 162, 255, 0.06);
+      color: #bdc6da;
+      font-size: 0.82rem;
+    }
+
+    .privacy-note svg {
+      width: 19px;
+      height: 19px;
+      color: var(--blue);
+    }
+
+    .workspace {
+      min-height: 600px;
+      padding: clamp(22px, 4vw, 38px);
+    }
+
+    .pane {
+      display: none;
+      animation: pane-in 200ms ease;
+    }
+
+    .pane.active {
+      display: block;
+    }
+
+    @keyframes pane-in {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .pane-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: start;
+      margin-bottom: 30px;
+    }
+
+    .pane-head p {
+      max-width: 520px;
+      margin: 8px 0 0;
+      color: var(--muted);
+    }
+
+    .counter {
+      flex: 0 0 auto;
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .field {
+      display: grid;
+      gap: 9px;
+      margin-bottom: 20px;
+    }
+
+    .field label,
+    .field legend {
+      color: #dfe3ec;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    select {
+      width: 100%;
+      min-height: 52px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--field);
+      color: var(--ink);
+      padding: 0 15px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    select:focus {
+      border-color: rgba(201, 255, 85, 0.5);
+      box-shadow: 0 0 0 4px rgba(201, 255, 85, 0.06);
+      outline: 0;
+    }
+
+    input.invalid,
+    select.invalid {
+      border-color: rgba(255, 127, 135, 0.58);
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.8rem;
+    }
+
+    .error {
+      min-height: 1.2em;
+      margin: 0;
+      color: var(--red);
+      font-size: 0.8rem;
+    }
+
+    .date-grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 10px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .button {
+      display: inline-flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 0 18px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      font-weight: 760;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 150ms ease, background 150ms ease, border-color 150ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-1px);
+      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.075);
+    }
+
+    .button.primary {
+      border-color: transparent;
+      background: var(--lime);
+      color: #11180d;
+    }
+
+    .button.primary:hover {
+      background: #d7ff7d;
+    }
+
+    .button:disabled {
+      transform: none;
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .suggestion-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 18px 0 0;
+    }
+
+    .suggestion {
+      display: flex;
+      min-width: 0;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 12px 12px 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .suggestion code {
+      overflow: hidden;
+      color: #e6e9f0;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.86rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .icon-button {
+      display: grid;
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #0b1121;
+      color: #c8cfdd;
+      cursor: pointer;
+    }
+
+    .icon-button:hover {
+      border-color: rgba(201, 255, 85, 0.35);
+      color: var(--lime);
+    }
+
+    .password-output {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .password-output input {
+      min-width: 0;
+    }
+
+    .password-output .icon-button {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+    }
+
+    .strength {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .strength-bar {
+      height: 7px;
+      overflow: hidden;
+      border-radius: 999px;
+      background: #080d18;
+    }
+
+    .strength-bar span {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: var(--red);
+      transition: width 180ms ease, background 180ms ease;
+    }
+
+    .strength-label {
+      min-width: 64px;
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-align: right;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 20px 0;
+    }
+
+    .check-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.025);
+      color: #d3d9e6;
+      cursor: pointer;
+    }
+
+    .check-option input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--lime);
+    }
+
+    .range-line {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 14px;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--lime);
+    }
+
+    .range-value {
+      min-width: 44px;
+      padding: 5px 8px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--field);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .review-grid {
+      display: grid;
+      gap: 10px;
+      margin: 22px 0;
+    }
+
+    .review-row {
+      display: grid;
+      grid-template-columns: 110px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .review-row span:first-child {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    .review-row .icon-button {
+      width: 48px;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .review-value {
+      min-width: 0;
+      overflow: hidden;
+      color: #e8ebf2;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .ready-box {
+      padding: 19px;
+      border: 1px solid rgba(201, 255, 85, 0.28);
+      border-radius: 16px;
+      background: rgba(201, 255, 85, 0.055);
+    }
+
+    .ready-box strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--lime);
+    }
+
+    .ready-box p {
+      margin: 0;
+      color: #bbc3d4;
+      font-size: 0.88rem;
+    }
+
+    .official-button {
+      width: 100%;
+      min-height: 56px;
+      margin-top: 18px;
+      font-size: 1rem;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      margin-top: 28px;
+      padding: 20px 3px 0;
+      color: #747e94;
+      font-size: 0.78rem;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 10;
+      right: 22px;
+      bottom: 22px;
+      max-width: min(360px, calc(100% - 44px));
+      padding: 13px 16px;
+      border: 1px solid rgba(201, 255, 85, 0.34);
+      border-radius: 13px;
+      background: #151d31;
+      box-shadow: var(--shadow);
+      color: #eef3e4;
+      font-size: 0.88rem;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: 180ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 900px) {
+      .hero {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .hero-art {
+        min-height: 320px;
+        max-width: 520px;
+      }
+
+      .block-main {
+        width: 220px;
+        height: 220px;
+      }
+
+      .tool-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .steps {
+        position: static;
+      }
+
+      .step-list {
+        grid-template-columns: repeat(4, 1fr);
+      }
+
+      .step-button {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        text-align: center;
+      }
+
+      .step-label small,
+      .step-status {
+        display: none;
+      }
+    }
+
+    @media (max-width: 620px) {
+      .shell {
+        width: min(100% - 22px, 1180px);
+        padding-top: 15px;
+      }
+
+      .topbar {
+        margin-bottom: 36px;
+      }
+
+      .privacy-pill {
+        padding: 8px 10px;
+        font-size: 0.76rem;
+      }
+
+      h1 {
+        font-size: clamp(2.8rem, 16vw, 4.2rem);
+      }
+
+      .hero-art {
+        min-height: 280px;
+      }
+
+      .block-main {
+        left: 20px;
+        width: 190px;
+        height: 190px;
+      }
+
+      .block-small {
+        right: 10px;
+        width: 96px;
+        height: 96px;
+      }
+
+      .block-note {
+        right: 8px;
+        bottom: 0;
+        width: 145px;
+        height: 82px;
+      }
+
+      .steps,
+      .workspace {
+        padding: 18px;
+        border-radius: 20px;
+      }
+
+      .step-list {
+        gap: 6px;
+      }
+
+      .step-button {
+        padding: 8px 4px;
+      }
+
+      .step-number {
+        width: 36px;
+        height: 36px;
+      }
+
+      .step-label strong {
+        font-size: 0.76rem;
+      }
+
+      .date-grid,
+      .suggestion-list,
+      .option-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .pane-head {
+        display: block;
+      }
+
+      .counter {
+        display: inline-block;
+        margin-top: 12px;
+      }
+
+      .review-row {
+        grid-template-columns: 84px minmax(0, 1fr) auto;
+        gap: 8px;
+      }
+
+      .footer {
+        display: block;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-grid" aria-hidden="true"></div>
+  <main class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Roblox Signup Helper">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Signup Helper</span>
+      </div>
+      <div class="privacy-pill">外部送信なし</div>
+    </header>
+
+    <section class="hero" aria-labelledby="main-title">
+      <div>
+        <p class="eyebrow">Local setup companion</p>
+        <h1 id="main-title">準備して、<span>公式登録へ。</span></h1>
+        <p class="hero-copy">ユーザー名候補と強いパスワードを、このページ内だけで用意します。最後の登録はRoblox公式ページで行います。</p>
+        <ul class="hero-facts">
+          <li>入力は保存しない</li>
+          <li>パスワードは端末内で生成</li>
+          <li>公式ページで最終確認</li>
+        </ul>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="block block-main"></div>
+        <div class="block block-small"><b>LOCAL</b></div>
+        <div class="block block-note"><b>4 STEPS</b><br>prepare locally</div>
+      </div>
+    </section>
+
+    <section class="tool-grid" aria-label="アカウント作成準備ツール">
+      <aside class="card steps">
+        <p class="section-kicker">Setup flow</p>
+        <h2>登録準備</h2>
+        <ol class="step-list">
+          <li>
+            <button class="step-button active" type="button" data-step="0" aria-current="step">
+              <span class="step-number">01</span>
+              <span class="step-label"><strong>生年月日</strong><small>正しい日付を選択</small></span>
+              <span class="step-status">入力中</span>
+            </button>
+          </li>
+          <li>
+            <button class="step-button" type="button" data-step="1">
+              <span class="step-number">02</span>
+              <span class="step-label"><strong>ユーザー名</strong><small>候補をローカル生成</small></span>
+              <span class="step-status">未入力</span>
+            </button>
+          </li>
+          <li>
+            <button class="step-button" type="button" data-step="2">
+              <span class="step-number">03</span>
+              <span class="step-label"><strong>パスワード</strong><small>強度を確認</small></span>
+              <span class="step-status">未入力</span>
+            </button>
+          </li>
+          <li>
+            <button class="step-button" type="button" data-step="3">
+              <span class="step-number">04</span>
+              <span class="step-label"><strong>確認</strong><small>公式サイトへ移動</small></span>
+              <span class="step-status">未完了</span>
+            </button>
+          </li>
+        </ol>
+        <div class="progress-line" aria-label="準備の進捗"><span id="progress-fill"></span></div>
+        <div class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <rect x="5" y="10" width="14" height="10" rx="3"></rect>
+            <path d="M8 10V7a4 4 0 0 1 8 0v3"></path>
+          </svg>
+          <span>このツールは入力内容を保存・送信しません。タブを閉じると内容は消えます。</span>
+        </div>
+      </aside>
+
+      <div class="card workspace">
+        <section class="pane active" data-pane="0" aria-labelledby="date-title">
+          <div class="pane-head">
+            <div>
+              <p class="section-kicker">Step one</p>
+              <h2 id="date-title">生年月日</h2>
+              <p>実際の生年月日を選んでください。年齢に応じた設定は公式登録ページ側で適用されます。</p>
+            </div>
+            <span class="counter">01 / 04</span>
+          </div>
+
+          <div class="field">
+            <label for="birth-year">生年月日</label>
+            <div class="date-grid">
+              <select id="birth-year" aria-label="生まれた年">
+                <option value="">年</option>
+              </select>
+              <select id="birth-month" aria-label="生まれた月">
+                <option value="">月</option>
+              </select>
+              <select id="birth-day" aria-label="生まれた日">
+                <option value="">日</option>
+              </select>
+            </div>
+            <p class="error" id="date-error" role="status"></p>
+          </div>
+
+          <div class="button-row">
+            <button class="button primary" type="button" data-next="1">次へ進む</button>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="1" aria-labelledby="username-title">
+          <div class="pane-head">
+            <div>
+              <p class="section-kicker">Step two</p>
+              <h2 id="username-title">ユーザー名候補</h2>
+              <p>好きな単語から候補を作ります。利用可能かどうかは公式登録ページで確認してください。</p>
+            </div>
+            <span class="counter">02 / 04</span>
+          </div>
+
+          <div class="field">
+            <label for="name-seed">好きな単語</label>
+            <input id="name-seed" type="text" inputmode="text" maxlength="14" autocomplete="off" placeholder="例: sora, pixel, neko">
+            <p class="hint">英字・数字・アンダースコアで3〜14文字。</p>
+            <p class="error" id="name-error" role="status"></p>
+          </div>
+
+          <div class="button-row">
+            <button class="button" id="generate-names" type="button">候補を生成</button>
+          </div>
+          <div class="suggestion-list" id="suggestions" aria-live="polite"></div>
+
+          <div class="button-row">
+            <button class="button" type="button" data-back="0">戻る</button>
+            <button class="button primary" id="name-next" type="button" data-next="2" disabled>次へ進む</button>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="2" aria-labelledby="password-title">
+          <div class="pane-head">
+            <div>
+              <p class="section-kicker">Step three</p>
+              <h2 id="password-title">強いパスワード</h2>
+              <p>暗号学的乱数を使い、この端末内だけで生成します。他のサービスでは使い回さないでください。</p>
+            </div>
+            <span class="counter">03 / 04</span>
+          </div>
+
+          <div class="field">
+            <label for="password-output">生成結果</label>
+            <div class="password-output">
+              <input id="password-output" type="password" autocomplete="new-password" readonly aria-describedby="strength-text">
+              <button class="icon-button" id="toggle-password" type="button" aria-label="パスワードを表示">見る</button>
+              <button class="icon-button" id="copy-password" type="button" aria-label="パスワードをコピー">写す</button>
+            </div>
+            <div class="strength">
+              <div class="strength-bar" aria-hidden="true"><span id="strength-fill"></span></div>
+              <span class="strength-label" id="strength-text">未生成</span>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="password-length">長さ</label>
+            <div class="range-line">
+              <input id="password-length" type="range" min="12" max="32" value="18">
+              <span class="range-value" id="length-value">18</span>
+            </div>
+          </div>
+
+          <div class="option-grid" aria-label="使用する文字の種類">
+            <label class="check-option"><input id="use-upper" type="checkbox" checked> 大文字</label>
+            <label class="check-option"><input id="use-lower" type="checkbox" checked> 小文字</label>
+            <label class="check-option"><input id="use-number" type="checkbox" checked> 数字</label>
+            <label class="check-option"><input id="use-symbol" type="checkbox" checked> 記号</label>
+          </div>
+
+          <p class="error" id="password-error" role="status"></p>
+          <div class="button-row">
+            <button class="button" id="generate-password" type="button">新しく生成</button>
+          </div>
+
+          <div class="button-row">
+            <button class="button" type="button" data-back="1">戻る</button>
+            <button class="button primary" id="password-next" type="button" data-next="3">確認へ進む</button>
+          </div>
+        </section>
+
+        <section class="pane" data-pane="3" aria-labelledby="review-title">
+          <div class="pane-head">
+            <div>
+              <p class="section-kicker">Step four</p>
+              <h2 id="review-title">準備できました</h2>
+              <p>下の内容を公式ページへ入力します。ユーザー名の空き状況は公式ページで確定します。</p>
+            </div>
+            <span class="counter">04 / 04</span>
+          </div>
+
+          <div class="review-grid">
+            <div class="review-row">
+              <span>生年月日</span>
+              <strong class="review-value" id="review-date">未入力</strong>
+              <button class="icon-button" type="button" data-edit="0" aria-label="生年月日を編集">編集</button>
+            </div>
+            <div class="review-row">
+              <span>ユーザー名</span>
+              <strong class="review-value" id="review-name">未選択</strong>
+              <button class="icon-button" type="button" data-copy="name" aria-label="ユーザー名をコピー">写す</button>
+            </div>
+            <div class="review-row">
+              <span>パスワード</span>
+              <strong class="review-value" id="review-password">••••••••••••</strong>
+              <button class="icon-button" type="button" data-copy="password" aria-label="パスワードをコピー">写す</button>
+            </div>
+          </div>
+
+          <div class="ready-box">
+            <strong>入力内容はまだ送信されていません。</strong>
+            <p>公式ページが新しいタブで開きます。このページからフォームを自動操作することはありません。</p>
+          </div>
+
+          <a class="button primary official-button" href="https://www.roblox.com/" target="_blank" rel="noopener noreferrer">Roblox公式登録ページを開く</a>
+
+          <div class="button-row">
+            <button class="button" type="button" data-back="2">戻る</button>
+            <button class="button" id="clear-all" type="button">入力を消去</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>非公式の登録補助ツールです。Roblox Corporationとは関係ありません。</span>
+      <span>保存なし・Cookieなし・外部送信なし</span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const state = {
+        step: 0,
+        completed: [false, false, false, false],
+        birthDate: "",
+        username: "",
+        password: ""
+      };
+
+      const stepButtons = [...document.querySelectorAll("[data-step]")];
+      const panes = [...document.querySelectorAll("[data-pane]")];
+      const progressFill = document.getElementById("progress-fill");
+      const yearSelect = document.getElementById("birth-year");
+      const monthSelect = document.getElementById("birth-month");
+      const daySelect = document.getElementById("birth-day");
+      const dateError = document.getElementById("date-error");
+      const seedInput = document.getElementById("name-seed");
+      const nameError = document.getElementById("name-error");
+      const suggestions = document.getElementById("suggestions");
+      const nameNext = document.getElementById("name-next");
+      const passwordOutput = document.getElementById("password-output");
+      const passwordLength = document.getElementById("password-length");
+      const lengthValue = document.getElementById("length-value");
+      const passwordError = document.getElementById("password-error");
+      const strengthFill = document.getElementById("strength-fill");
+      const strengthText = document.getElementById("strength-text");
+      const toast = document.getElementById("toast");
+      let toastTimer = null;
+
+      const pad = (value) => String(value).padStart(2, "0");
+
+      function addOption(select, value, label) {
+        const option = document.createElement("option");
+        option.value = String(value);
+        option.textContent = label;
+        select.append(option);
+      }
+
+      function setupDates() {
+        const currentYear = new Date().getFullYear();
+        for (let year = currentYear; year >= currentYear - 100; year -= 1) {
+          addOption(yearSelect, year, `${year}年`);
+        }
+        for (let month = 1; month <= 12; month += 1) {
+          addOption(monthSelect, month, `${month}月`);
+        }
+        updateDays();
+      }
+
+      function updateDays() {
+        const previous = daySelect.value;
+        daySelect.replaceChildren();
+        addOption(daySelect, "", "日");
+        const year = Number(yearSelect.value) || new Date().getFullYear();
+        const month = Number(monthSelect.value) || 1;
+        const total = new Date(year, month, 0).getDate();
+        for (let day = 1; day <= total; day += 1) {
+          addOption(daySelect, day, `${day}日`);
+        }
+        if (previous && Number(previous) <= total) {
+          daySelect.value = previous;
+        }
+      }
+
+      function showToast(message) {
+        window.clearTimeout(toastTimer);
+        toast.textContent = message;
+        toast.classList.add("show");
+        toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+      }
+
+      async function copyText(value, label) {
+        if (!value) {
+          showToast(`${label}がありません`);
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(value);
+          showToast(`${label}をコピーしました`);
+        } catch {
+          const helper = document.createElement("textarea");
+          helper.value = value;
+          helper.style.position = "fixed";
+          helper.style.opacity = "0";
+          document.body.append(helper);
+          helper.select();
+          const copied = document.execCommand("copy");
+          helper.remove();
+          showToast(copied ? `${label}をコピーしました` : "コピーできませんでした");
+        }
+      }
+
+      function setStep(nextStep) {
+        state.step = Math.max(0, Math.min(3, Number(nextStep)));
+        stepButtons.forEach((button, index) => {
+          const isActive = index === state.step;
+          button.classList.toggle("active", isActive);
+          button.classList.toggle("done", state.completed[index]);
+          button.toggleAttribute("aria-current", isActive);
+          const status = button.querySelector(".step-status");
+          status.textContent = state.completed[index] ? "完了" : isActive ? "入力中" : index === 3 ? "未完了" : "未入力";
+        });
+        panes.forEach((pane, index) => pane.classList.toggle("active", index === state.step));
+        const visibleProgress = Math.max(state.step + 1, state.completed.filter(Boolean).length);
+        progressFill.style.width = `${visibleProgress * 25}%`;
+        if (state.step === 3) {
+          updateReview();
+        }
+        const activePane = panes[state.step];
+        activePane.querySelector("h2")?.focus({ preventScroll: true });
+        activePane.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+
+      function validateDate() {
+        [yearSelect, monthSelect, daySelect].forEach((element) => element.classList.remove("invalid"));
+        dateError.textContent = "";
+        if (!yearSelect.value || !monthSelect.value || !daySelect.value) {
+          dateError.textContent = "年・月・日をすべて選んでください。";
+          [yearSelect, monthSelect, daySelect].filter((element) => !element.value).forEach((element) => element.classList.add("invalid"));
+          return false;
+        }
+        const value = `${yearSelect.value}-${pad(monthSelect.value)}-${pad(daySelect.value)}`;
+        const selected = new Date(`${value}T00:00:00`);
+        const now = new Date();
+        if (Number.isNaN(selected.getTime()) || selected > now) {
+          dateError.textContent = "過去の正しい日付を選んでください。";
+          return false;
+        }
+        state.birthDate = value;
+        state.completed[0] = true;
+        return true;
+      }
+
+      function normalizeSeed(raw) {
+        return raw.trim().replace(/\s+/g, "_").replace(/[^A-Za-z0-9_]/g, "").slice(0, 14);
+      }
+
+      function randomInt(max) {
+        const values = new Uint32Array(1);
+        const limit = Math.floor(0x100000000 / max) * max;
+        do {
+          crypto.getRandomValues(values);
+        } while (values[0] >= limit);
+        return values[0] % max;
+      }
+
+      function generateUsernameCandidates() {
+        const seed = normalizeSeed(seedInput.value);
+        seedInput.value = seed;
+        nameError.textContent = "";
+        seedInput.classList.remove("invalid");
+        if (seed.length < 3) {
+          seedInput.classList.add("invalid");
+          nameError.textContent = "英字・数字・アンダースコアで3文字以上入力してください。";
+          suggestions.replaceChildren();
+          return;
+        }
+
+        const suffixes = [
+          String(10 + randomInt(90)),
+          String(100 + randomInt(900)),
+          `x${10 + randomInt(90)}`,
+          `${new Date().getFullYear() % 100}${randomInt(10)}`,
+          `play${randomInt(100)}`,
+          `jp${10 + randomInt(90)}`
+        ];
+        const unique = [...new Set(suffixes.map((suffix, index) => {
+          const joiner = index % 2 === 0 ? "_" : "";
+          return `${seed}${joiner}${suffix}`.slice(0, 20);
+        }))];
+
+        suggestions.replaceChildren();
+        unique.forEach((name) => {
+          const row = document.createElement("div");
+          row.className = "suggestion";
+          const code = document.createElement("code");
+          code.textContent = name;
+          const button = document.createElement("button");
+          button.className = "icon-button";
+          button.type = "button";
+          button.textContent = "選ぶ";
+          button.setAttribute("aria-label", `${name}を選択`);
+          button.addEventListener("click", () => selectUsername(name, row));
+          row.append(code, button);
+          suggestions.append(row);
+        });
+      }
+
+      function selectUsername(name, row) {
+        state.username = name;
+        state.completed[1] = true;
+        nameNext.disabled = false;
+        suggestions.querySelectorAll(".suggestion").forEach((item) => {
+          item.style.borderColor = item === row ? "rgba(201, 255, 85, 0.54)" : "";
+          item.style.background = item === row ? "rgba(201, 255, 85, 0.075)" : "";
+        });
+        showToast(`${name}を選びました`);
+        setStep(state.step);
+      }
+
+      function checked(id) {
+        return document.getElementById(id).checked;
+      }
+
+      function securePick(characters) {
+        return characters[randomInt(characters.length)];
+      }
+
+      function secureShuffle(items) {
+        const result = [...items];
+        for (let index = result.length - 1; index > 0; index -= 1) {
+          const swapIndex = randomInt(index + 1);
+          [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+        }
+        return result;
+      }
+
+      function generatePassword() {
+        const groups = [];
+        if (checked("use-upper")) groups.push("ABCDEFGHJKLMNPQRSTUVWXYZ");
+        if (checked("use-lower")) groups.push("abcdefghijkmnopqrstuvwxyz");
+        if (checked("use-number")) groups.push("23456789");
+        if (checked("use-symbol")) groups.push("!@#$%*-_+=?");
+        passwordError.textContent = "";
+        if (groups.length === 0) {
+          passwordError.textContent = "文字の種類を1つ以上選んでください。";
+          return;
+        }
+
+        const length = Number(passwordLength.value);
+        const all = groups.join("");
+        const characters = groups.map((group) => securePick(group));
+        while (characters.length < length) {
+          characters.push(securePick(all));
+        }
+        const value = secureShuffle(characters).join("");
+        state.password = value;
+        state.completed[2] = true;
+        passwordOutput.value = value;
+        updateStrength();
+        setStep(state.step);
+      }
+
+      function updateStrength() {
+        const length = state.password.length;
+        const types = ["use-upper", "use-lower", "use-number", "use-symbol"].filter(checked).length;
+        const score = Math.min(100, Math.round((length / 32) * 58 + (types / 4) * 42));
+        strengthFill.style.width = `${score}%`;
+        if (score >= 78) {
+          strengthFill.style.background = "var(--lime)";
+          strengthText.textContent = "強い";
+        } else if (score >= 58) {
+          strengthFill.style.background = "var(--amber)";
+          strengthText.textContent = "標準";
+        } else {
+          strengthFill.style.background = "var(--red)";
+          strengthText.textContent = "弱い";
+        }
+      }
+
+      function formatDate(value) {
+        if (!value) return "未入力";
+        const [year, month, day] = value.split("-");
+        return `${year}年${Number(month)}月${Number(day)}日`;
+      }
+
+      function updateReview() {
+        document.getElementById("review-date").textContent = formatDate(state.birthDate);
+        document.getElementById("review-name").textContent = state.username || "未選択";
+        document.getElementById("review-password").textContent = state.password ? "•".repeat(Math.min(state.password.length, 18)) : "未生成";
+        state.completed[3] = Boolean(state.birthDate && state.username && state.password);
+        setStepStatusOnly();
+      }
+
+      function setStepStatusOnly() {
+        stepButtons.forEach((button, index) => {
+          button.classList.toggle("done", state.completed[index]);
+          const status = button.querySelector(".step-status");
+          status.textContent = state.completed[index] ? "完了" : index === state.step ? "入力中" : index === 3 ? "未完了" : "未入力";
+        });
+        progressFill.style.width = `${Math.max(state.step + 1, state.completed.filter(Boolean).length) * 25}%`;
+      }
+
+      function clearAll() {
+        state.step = 0;
+        state.completed = [false, false, false, false];
+        state.birthDate = "";
+        state.username = "";
+        state.password = "";
+        yearSelect.value = "";
+        monthSelect.value = "";
+        updateDays();
+        daySelect.value = "";
+        seedInput.value = "";
+        suggestions.replaceChildren();
+        nameNext.disabled = true;
+        passwordOutput.value = "";
+        passwordOutput.type = "password";
+        document.getElementById("toggle-password").textContent = "見る";
+        strengthFill.style.width = "0";
+        strengthText.textContent = "未生成";
+        dateError.textContent = "";
+        nameError.textContent = "";
+        passwordError.textContent = "";
+        setStep(0);
+        showToast("入力を消去しました");
+      }
+
+      setupDates();
+      generatePassword();
+
+      yearSelect.addEventListener("change", updateDays);
+      monthSelect.addEventListener("change", updateDays);
+
+      stepButtons.forEach((button) => {
+        button.addEventListener("click", () => setStep(button.dataset.step));
+      });
+
+      document.querySelectorAll("[data-next]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const next = Number(button.dataset.next);
+          if (next === 1 && !validateDate()) return;
+          if (next === 2 && !state.username) {
+            nameError.textContent = "候補を1つ選んでください。";
+            return;
+          }
+          if (next === 3 && !state.password) {
+            passwordError.textContent = "パスワードを生成してください。";
+            return;
+          }
+          setStep(next);
+        });
+      });
+
+      document.querySelectorAll("[data-back]").forEach((button) => {
+        button.addEventListener("click", () => setStep(button.dataset.back));
+      });
+
+      document.querySelectorAll("[data-edit]").forEach((button) => {
+        button.addEventListener("click", () => setStep(button.dataset.edit));
+      });
+
+      document.getElementById("generate-names").addEventListener("click", generateUsernameCandidates);
+      seedInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") generateUsernameCandidates();
+      });
+
+      passwordLength.addEventListener("input", () => {
+        lengthValue.textContent = passwordLength.value;
+      });
+      document.getElementById("generate-password").addEventListener("click", generatePassword);
+      ["use-upper", "use-lower", "use-number", "use-symbol"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", generatePassword);
+      });
+
+      document.getElementById("toggle-password").addEventListener("click", (event) => {
+        const showing = passwordOutput.type === "text";
+        passwordOutput.type = showing ? "password" : "text";
+        event.currentTarget.textContent = showing ? "見る" : "隠す";
+        event.currentTarget.setAttribute("aria-label", showing ? "パスワードを表示" : "パスワードを隠す");
+      });
+
+      document.getElementById("copy-password").addEventListener("click", () => copyText(state.password, "パスワード"));
+      document.querySelectorAll("[data-copy]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const type = button.dataset.copy;
+          copyText(type === "name" ? state.username : state.password, type === "name" ? "ユーザー名" : "パスワード");
+        });
+      });
+      document.getElementById("clear-all").addEventListener("click", clearAll);
+    })();
+  </script>
+</body>
+</html>
