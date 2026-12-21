@@ -1,4 +1,4 @@
-import {webhookURL, notify, generateName} from './core.mjs';
+import {webhookURL, notify, generateName, maxRun} from './core.mjs';
 
 const el = id => document.getElementById(id);
 const hook = el('hook'), interval = el('interval');
@@ -38,11 +38,18 @@ function finish() {
   controls();
 }
 let kind = '5L';
+const run = el('run');
 const formats = el('picker').querySelectorAll('[data-kind]');
 function updateFormat() {
   const mixed = kind[1] === 'C';
   el('symbolOption').hidden = !mixed;
   const symbols = mixed && el('symbols').checked;
+  const limit = maxRun(kind, symbols);
+  for (const option of run.options) option.disabled = Number(option.value) > limit;
+  const adjusted = Number(run.value) > limit;
+  if (adjusted) run.value = '0';
+  el('runHint').textContent = (adjusted ? '指定なしに戻しました。' : '') +
+    (Number(run.value) ? '同じ文字を' + run.value + 'つ続けます。' : 'この設定では最大' + limit + '隣接まで選べます。');
   el('kindNote').textContent = ({L:'英字',N:'数字',C:symbols?'英数字＋記号':'英数字'})[kind[1]] + kind[0] + '文字';
   for (const button of formats) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
   el('last').textContent = '—';
@@ -55,6 +62,7 @@ for (const button of formats) button.onclick = () => {
   updateFormat();
 };
 el('symbols').onchange = updateFormat;
+run.onchange = updateFormat;
 updateFormat();
 interval.onchange = controls;
 hook.oninput = () => { announce('testResult',''); el('error').textContent = ''; controls(); };
@@ -140,7 +148,7 @@ el('form').onsubmit = event => {
   if (active || testing) return;
   const url = webhookURL(hook.value);
   if (hook.value.trim() && !url) return invalid(hook, invalidURL);
-  const name = generateName(kind,el('symbols').checked);
+  const name = generateName(kind,el('symbols').checked,Number(run.value));
   el('error').textContent = '';
   el('last').textContent = '—';
   announce('delivery','');

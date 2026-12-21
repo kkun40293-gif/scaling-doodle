@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize, webhookURL, notify, generateName} from './core.mjs';
+import {normalize, webhookURL, notify, generateName, maxRun} from './core.mjs';
 import {buildServer,lookup} from './server.mjs';
 
 test('single valid username only',()=>{
@@ -78,6 +78,8 @@ test('a tab waits for rate limits, stops on availability and sends one webhook',
   const button = kind => ({dataset:{kind},setAttribute(k,v){this[k]=v}});
   const formats = ['5L','4L','5C','4C','5N'].map(button);
   el('picker').querySelectorAll=()=>formats;
+  el('run').options=[0,2,3,4,5].map(value=>({value:String(value)}));
+  el('run').value='0';
   const checkedNames = [];
   globalThis.document={getElementById:el,createElement:()=>button('')};
   globalThis.window={addEventListener(){}};
@@ -98,10 +100,18 @@ test('a tab waits for rate limits, stops on availability and sends one webhook',
   t.after(()=>{delete globalThis.document;delete globalThis.window;delete globalThis.matchMedia});
   await import('./client.mjs');
   const submit=async()=>{el('form').onsubmit({preventDefault(){}});await new Promise(setImmediate)};
+  el('run').value='5';
+  el('run').onchange();
   formats[3].onclick();
+  assert.equal(el('run').value,'0');
+  assert.equal(el('run').options[3].disabled,true);
+  assert.equal(el('run').options[2].disabled,false);
   assert.equal(el('symbolOption').hidden,false);
   el('symbols').checked=true;
   el('symbols').onchange();
+  assert.equal(el('run').options[2].disabled,true);
+  el('run').value='2';
+  el('run').onchange();
   assert.equal(globalThis.fetch.mock.callCount(),0);
   el('interval').value='10';
   el('hook').value='https://discord.com/api/webhooks/123456789012345678/'+'b'.repeat(64);
@@ -123,10 +133,14 @@ test('a tab waits for rate limits, stops on availability and sends one webhook',
   assert.equal(new Set(checkedNames).size,1);
   assert.match(checkedNames[0],/[._]/);
   assert.equal(checkedNames[0].length,4);
+  assert.match(checkedNames[0],/(.)\1/);
   formats[4].onclick();
+  assert.ok(el('run').options.every(o=>!o.disabled));
+  el('run').value='5';
+  el('run').onchange();
   assert.equal(el('symbolOption').hidden,true);
   await submit();
-  assert.match(checkedNames.at(-1),/^[0-9]{5}$/);
+  assert.match(checkedNames.at(-1),/^([0-9])\1{4}$/);
   el('stop').onclick();
   assert.equal(timer,null);
   await submit();
@@ -155,4 +169,33 @@ test('one name in the chosen format, with optional symbols only in C modes',()=>
     }
   }
   assert.throws(()=>generateName('6L'),RangeError);
+});
+
+test('exact adjacent runs for every supported combination',()=>{
+  for (const [kind,plain,withSymbol] of [['5L',5,5],['4L',4,4],['4C',3,2],['5C',4,3],['5N',5,5]]) {
+    for (const symbols of [true,false]) {
+      const limit = symbols ? withSymbol : plain;
+      assert.equal(maxRun(kind,symbols),limit);
+      for (const size of [1,2,3,4,5,6]) {
+        if (size < 2 || size > limit) {
+          assert.throws(()=>generateName(kind,symbols,size),RangeError);
+          continue;
+        }
+        for (let i=0;i<100;i++) {
+          const name = generateName(kind,symbols,size);
+          assert.equal(name.length, Number(kind[0]));
+          assert.equal(normalize(name),name);
+          assert.equal(new Set(name).size,name.length-size+1);
+          assert.equal(name.match(/(.)\1+/)[0].length,size);
+          if (kind.endsWith('L')) assert.match(name,/^[a-z]+$/);
+          if (kind.endsWith('N')) assert.match(name,/^[0-9]+$/);
+          if (kind.endsWith('C')) {
+            assert.match(name,/[a-z]/);
+            assert.match(name,/[0-9]/);
+            assert.equal(name.match(/[._]/g)?.length || 0,Number(symbols));
+          }
+        }
+      }
+    }
+  }
 });

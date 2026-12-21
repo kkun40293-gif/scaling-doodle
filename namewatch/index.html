@@ -32,6 +32,11 @@
 <div class="line"><small id="kindNote">英字5文字</small>
 <label id="symbolOption" hidden><input type="checkbox" id="symbols">「.」か「_」を入れる</label></div>
 </div>
+<div class="line runLine"><label for="run">同じ文字の連続</label>
+<select id="run" aria-describedby="runHint">
+<option value="0">指定なし</option><option value="2">2隣接</option><option value="3">3隣接</option><option value="4">4隣接</option><option value="5">5隣接</option>
+</select></div>
+<small id="runHint" aria-live="polite">同じ文字を何個続けるか選べます。</small>
 </fieldset>
 <div class="line"><label for="hook">Discord Webhook URL <span class="optional">任意</span></label>
 <button id="test" type="button" class="text" disabled>テスト送信</button></div>
@@ -66,6 +71,7 @@
 </main>
 <dialog id="guide" aria-labelledby="guideTitle"><h2 id="guideTitle">使い方</h2>
 <ol><li>5L・4Lは英字、5C・4Cは英数字の混在、5Nは数字だけです。先頭の数字が文字数です。Cでは記号を1つ入れることもできます。</li>
+<li>「同じ文字の連続」で2〜5隣接を選べます。3隣接なら同じ文字がちょうど3つ並びます。指定なしではランダムです。</li>
 <li>開始時に選んだ形式で名前を1件作ります。定期チェックでは同じ名前の空きを確認します。</li>
 <li>通知する場合は、Discordのチャンネル設定から「連携サービス」→「ウェブフック」で作成したURLを貼り付けます。「テスト送信」で実際に1通送れます。</li><li>間隔を選び、チェックを開始します。空きが出たら、設定したWebhookに1回通知して終了します。</li></ol>
 <p>定期チェック中はこのページを開いたままにしてください。タブを閉じるか再読み込みすると終了し、端末がスリープすると確認が遅れることがあります。</p>

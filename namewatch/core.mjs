@@ -22,25 +22,38 @@ export async function notify(url, name, request = fetch) {
   if (!response.ok || !(await response.json())?.id) throw Error('unconfirmed');
 }
 
-// One name per start. Scheduled checks reuse that same name.
-export function generateName(kind, symbols = false) {
+export function maxRun(kind, symbols = false) {
   if (!['5L','4L','5C','4C','5N'].includes(kind)) throw new RangeError('Unknown format');
-  const chars = 'abcdefghijklmnopqrstuvwxyz';
+  // Mixed names reserve a slot for the other character class and optionally a symbol.
+  return Number(kind[0]) - (kind[1] === 'C' ? (symbols ? 2 : 1) : 0);
+}
+
+// One name per start. Scheduled checks reuse that same name.
+export function generateName(kind, symbols = false, run = 0) {
+  const limit = maxRun(kind, symbols);
+  if (![0,2,3,4,5].includes(run) || run > limit) throw new RangeError('Unsupported repeat length');
+  const letters = 'abcdefghijklmnopqrstuvwxyz';
   const digits = '0123456789';
   const pick = set => set[Math.floor(Math.random()*set.length)];
-  const count = Number(kind[0]);
-  let letters = [];
-  if (kind[1] === 'C') {
-    letters.push(pick(chars),pick(digits));
-    if (symbols) letters.push(pick('._'));
-    while (letters.length < count) letters.push(pick(chars + digits));
-    for(let i = count - 1; i > 0; i--) {
-      const j = Math.floor(Math.random()*(i+1));
-      [letters[i],letters[j]] = [letters[j],letters[i]];
-    }
-  } else {
-    const alphabet = kind[1] === 'L' ? chars : digits;
-    letters = Array.from({length:count},()=>pick(alphabet));
+  const mixed = kind[1] === 'C';
+  const alphabet = mixed ? letters + digits : kind[1] === 'L' ? letters : digits;
+  const repeat = pick(alphabet);
+  const parts = [repeat.repeat(run || 1)];
+  let pool = run ? alphabet.replace(repeat,'') : alphabet;
+  const add = char => {
+    parts.push(char);
+    if (run) pool = pool.replace(char,'');
+  };
+  if (mixed) {
+    add(pick(letters.includes(repeat) ? digits : letters));
+    if (symbols) add(pick('._'));
   }
-  return letters.join('');
+  const size = Number(kind[0]) - (run || 1) + 1;
+  while (parts.length < size) add(pick(pool));
+  // Shuffle the contiguous group as one unit.
+  for(let i = parts.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [parts[i],parts[j]] = [parts[j],parts[i]];
+  }
+  return parts.join('');
 }

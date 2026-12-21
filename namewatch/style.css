@@ -99,3 +99,7 @@ form,section,dialog{padding:21px 18px;border-radius:16px}
 .formats button{min-height:57px;font-size:16px;padding:4px 0}
 .preset .line{margin-top:5px}
 }
+
+.runLine{margin:15px 0 6px;border-top:var(--line);padding-top:16px}
+#run{min-width:110px}
+#run,#interval{font-size:16px;min-height:42px}
