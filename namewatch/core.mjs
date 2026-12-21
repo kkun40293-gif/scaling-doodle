@@ -22,34 +22,25 @@ export async function notify(url, name, request = fetch) {
   if (!response.ok || !(await response.json())?.id) throw Error('unconfirmed');
 }
 
-// Generate a small set of ideas locally. No availability checks or network calls.
-export function suggestions(kind, symbols = false, previous = []) {
+// One name per start. Scheduled checks reuse that same name.
+export function generateName(kind, symbols = false) {
   if (!['5L','4L','5C','4C','5N'].includes(kind)) throw new RangeError('Unknown format');
   const chars = 'abcdefghijklmnopqrstuvwxyz';
   const digits = '0123456789';
   const pick = set => set[Math.floor(Math.random()*set.length)];
   const count = Number(kind[0]);
-  const seen = new Set(previous);
-  const result = [];
-  while (result.length < 6) {
-    let letters = [];
-    if (kind[1] === 'C') {
-      letters.push(pick(chars),pick(digits));
-      if (symbols) letters.push(pick('._'));
-      while (letters.length < count) letters.push(pick(chars + digits));
-      for(let i = count - 1; i > 0; i--) {
-        const j = Math.floor(Math.random()*(i+1));
-        [letters[i],letters[j]] = [letters[j],letters[i]];
-      }
-    } else {
-      const alphabet = kind[1] === 'L' ? chars : digits;
-      letters = Array.from({length:count},()=>pick(alphabet));
+  let letters = [];
+  if (kind[1] === 'C') {
+    letters.push(pick(chars),pick(digits));
+    if (symbols) letters.push(pick('._'));
+    while (letters.length < count) letters.push(pick(chars + digits));
+    for(let i = count - 1; i > 0; i--) {
+      const j = Math.floor(Math.random()*(i+1));
+      [letters[i],letters[j]] = [letters[j],letters[i]];
     }
-    const name = letters.join('');
-    if (!seen.has(name)) {
-      seen.add(name);
-      result.push(name);
-    }
+  } else {
+    const alphabet = kind[1] === 'L' ? chars : digits;
+    letters = Array.from({length:count},()=>pick(alphabet));
   }
-  return result;
+  return letters.join('');
 }

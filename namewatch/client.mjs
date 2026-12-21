@@ -1,7 +1,7 @@
-import {normalize, webhookURL, notify, suggestions} from './core.mjs';
+import {webhookURL, notify, generateName} from './core.mjs';
 
 const el = id => document.getElementById(id);
-const handle = el('handle'), hook = el('hook'), interval = el('interval');
+const hook = el('hook'), interval = el('interval');
 const start = el('start'), stop = el('stop'), test = el('test');
 const clock = ms => new Date(ms).toLocaleTimeString('ja-JP',{hourCycle:'h23',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 const due = ms => (new Date(ms).toDateString() === new Date().toDateString() ? '' : '翌日 ') + clock(ms);
@@ -11,11 +11,11 @@ function controls() {
   start.disabled = testing;
   stop.hidden = !active;
   stop.disabled = sending;
-  for (const input of [handle,hook,interval,el('picker')]) input.disabled = !!active || testing;
+  for (const input of [hook,interval,el('picker')]) input.disabled = !!active || testing;
   test.disabled = !!active || testing || !hook.value.trim();
   el('result').dataset.running = String(!!active && !sending);
   el('startText').textContent = +interval.value ? 'チェックを開始' : '今すぐチェック';
-  el('modeHint').textContent = +interval.value ? 'このタブを開いている間、空きが出るまで確認します。' : '1回だけ確認します。空きがあれば通知できます。';
+  el('modeHint').textContent = +interval.value ? 'このタブを開いている間、同じ名前を定期的に確認します。' : '1回だけ確認します。空きがあれば通知できます。';
 }
 function render(state, badge, title, description) {
   el('result').dataset.state = state;
@@ -37,58 +37,25 @@ function finish() {
   el('next').textContent = '—';
   controls();
 }
-function reset() {
-  el('length').textContent = handle.value.trim().replace(/^@/,'').length + ' / 32';
-  el('error').textContent = '';
-  el('last').textContent = '—';
-  announce('delivery','');
-  render('idle','未開始','待機中','確認したいユーザー名を入力してください。');
-}
-let kind = '5L', choices = [], selected = '';
+let kind = '5L';
 const formats = el('picker').querySelectorAll('[data-kind]');
-function highlight() {
-  for (const button of el('ideas').children) {
-    button.setAttribute('aria-pressed', String(button.textContent === selected));
-  }
-}
-function refreshIdeas() {
-  if (active || testing) return;
-  if (selected) {
-    handle.value = '';
-    selected = '';
-    reset();
-  }
+function updateFormat() {
   const mixed = kind[1] === 'C';
   el('symbolOption').hidden = !mixed;
   const symbols = mixed && el('symbols').checked;
   el('kindNote').textContent = ({L:'英字',N:'数字',C:symbols?'英数字＋記号':'英数字'})[kind[1]] + kind[0] + '文字';
   for (const button of formats) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
-  choices = suggestions(kind, symbols, choices);
-  el('ideas').replaceChildren(...choices.map(name => {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.textContent = name;
-    item.onclick = () => {
-      if (active || testing) return;
-      selected = name;
-      handle.value = name;
-      highlight();
-      reset();
-      el('detail').textContent = '@' + name + ' を選択しました。開始すると空きを確認します。';
-    };
-    return item;
-  }));
-  highlight();
+  el('last').textContent = '—';
+  announce('delivery','');
+  render('idle','未開始','待機中','形式を選んでチェックを開始してください。');
 }
 for (const button of formats) button.onclick = () => {
   if (active || testing || kind === button.dataset.kind) return;
   kind = button.dataset.kind;
-  refreshIdeas();
+  updateFormat();
 };
-el('symbols').onchange = refreshIdeas;
-el('shuffle').onclick = refreshIdeas;
-handle.oninput = () => {selected = ''; highlight(); reset();};
-refreshIdeas();
+el('symbols').onchange = updateFormat;
+updateFormat();
 interval.onchange = controls;
 hook.oninput = () => { announce('testResult',''); el('error').textContent = ''; controls(); };
 el('help').onclick = () => el('guide').showModal();
@@ -171,17 +138,17 @@ async function check(job) {
 el('form').onsubmit = event => {
   event.preventDefault();
   if (active || testing) return;
-  const name = normalize(handle.value);
-  if (!name) return invalid(handle,'半角英数字・「.」「_」で2〜32文字にしてください。「..」は使えません。');
   const url = webhookURL(hook.value);
   if (hook.value.trim() && !url) return invalid(hook, invalidURL);
-  handle.value = name;
-  reset();
+  const name = generateName(kind,el('symbols').checked);
+  el('error').textContent = '';
+  el('last').textContent = '—';
+  announce('delivery','');
   active = {name,url,interval:+interval.value*60000,controller:new AbortController()};
   controls();
   check(active);
   if (matchMedia('(max-width:820px)').matches) {
-    handle.blur(); hook.blur();
+    hook.blur();
     el('result').scrollIntoView({block:'nearest'});
   }
 };

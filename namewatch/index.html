@@ -17,10 +17,12 @@
 <main>
 <div class="intro"><p class="tag"><i></i> DISCORD USERNAME</p>
 <h1>短いユーザー名を探す</h1>
-<p>候補を選ぶか、希望の名前を入力してください。空きが出たらDiscordに通知します。</p></div>
-<fieldset id="picker" aria-label="ユーザー名の候補">
+<p>形式を選んで開始すると、名前を1件自動で作り、空きを確認します。</p></div>
+<div class="grid">
+<form id="form" autocomplete="off" novalidate>
+<fieldset id="picker" aria-label="ユーザー名の形式">
 <div class="preset">
-<div class="formats" role="group" aria-label="候補の形式">
+<div class="formats" role="group" aria-label="形式">
 <button type="button" data-kind="5L" aria-pressed="true">5L<span>英字</span></button>
 <button type="button" data-kind="4L" aria-pressed="false">4L<span>英字</span></button>
 <button type="button" data-kind="5C" aria-pressed="false">5C<span>英数字</span></button>
@@ -30,17 +32,7 @@
 <div class="line"><small id="kindNote">英字5文字</small>
 <label id="symbolOption" hidden><input type="checkbox" id="symbols">「.」か「_」を入れる</label></div>
 </div>
-<div class="suggestions">
-<div class="line"><span>候補 <span class="optional">空き未確認</span></span>
-<button type="button" class="text" id="shuffle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8.2 8.2 0 0 0-14-4l-2 3m0-5v5h5M4 14a8.2 8.2 0 0 0 14 4l2-3m0 5v-5h-5"/></svg>別の候補</button></div>
-<div id="ideas" role="group" aria-label="候補から1件選択" aria-live="polite"></div>
-</div>
 </fieldset>
-<div class="grid">
-<form id="form" autocomplete="off" novalidate>
-<label for="handle">ユーザー名</label>
-<div class="field"><span class="at">@</span><input id="handle" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" maxlength="64" placeholder="your_name" aria-describedby="hint"><span id="length">0 / 32</span></div>
-<small id="hint">半角英数字・ピリオド・アンダースコアで2〜32文字</small>
 <div class="line"><label for="hook">Discord Webhook URL <span class="optional">任意</span></label>
 <button id="test" type="button" class="text" disabled>テスト送信</button></div>
 <div class="field"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6m-5 10-1 1a5 5 0 0 1-7-7l5-5a5 5 0 0 1 7 0m0-3 1-1a5 5 0 1 1 7 7l-5 5a5 5 0 0 1-7 0" transform="translate(1 1) scale(.91)"/></svg>
@@ -48,7 +40,7 @@
 <small id="privacy">URLは保存せず、このタブからDiscordに直接送信します。</small>
 <p id="testResult" role="status"></p>
 <div class="options"><div class="line"><label for="interval">再チェック</label><select id="interval"><option value="0">今回のみ</option><option value="10" selected>10分ごと</option><option value="30">30分ごと</option><option value="60">1時間ごと</option></select></div>
-<small id="modeHint">このタブを開いている間、空きが出るまで確認します。</small></div>
+<small id="modeHint">このタブを開いている間、同じ名前を定期的に確認します。</small></div>
 <p id="error" role="alert"></p>
 <button class="primary" id="start" disabled><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><span id="startText">チェックを開始</span></button>
 <button class="primary stop" hidden id="stop" type="button">チェックを停止</button>
@@ -64,7 +56,7 @@
 <g fill="currentColor"><circle cx="56" cy="138" r="3"/><circle cx="151" cy="73" r="3.5"/><circle cx="151" cy="73" r="8" opacity=".24"/><circle cx="28" cy="59" r="2.5"/></g>
 <circle cx="100" cy="100" r="32" fill="#112127"/><text x="100" y="110" text-anchor="middle" fill="currentColor" font-size="34" font-weight="700">@</text>
 </svg>
-<div aria-live="polite" aria-atomic="true"><h2 id="status">待機中</h2><p id="detail">確認したいユーザー名を入力してください。</p>
+<div aria-live="polite" aria-atomic="true"><h2 id="status">待機中</h2><p id="detail">形式を選んでチェックを開始してください。</p>
 <p id="delivery"></p></div>
 </div>
 <dl><div><dt>最終チェック</dt><dd id="last">—</dd></div><div><dt>次回の予定</dt><dd id="next">—</dd></div></dl>
@@ -74,8 +66,8 @@
 </main>
 <dialog id="guide" aria-labelledby="guideTitle"><h2 id="guideTitle">使い方</h2>
 <ol><li>5L・4Lは英字、5C・4Cは英数字の混在、5Nは数字だけです。先頭の数字が文字数です。Cでは記号を1つ入れることもできます。</li>
-<li>「別の候補」で新しい6件を端末内で作れます。気になる名前を1件選ぶか、自分で入力してください。開始するまでDiscordへの照会は行いません。</li>
-<li>通知する場合は、Discordのチャンネル設定から「連携サービス」→「ウェブフック」で作成したURLを貼り付けます。「テスト送信」で実際に1通送れます。</li><li>間隔を選び、チェックを開始します。選択した名前に空きが出たら、設定した場合のみ1回通知して終了します。</li></ol>
+<li>開始時に選んだ形式で名前を1件作ります。定期チェックでは同じ名前の空きを確認します。</li>
+<li>通知する場合は、Discordのチャンネル設定から「連携サービス」→「ウェブフック」で作成したURLを貼り付けます。「テスト送信」で実際に1通送れます。</li><li>間隔を選び、チェックを開始します。空きが出たら、設定したWebhookに1回通知して終了します。</li></ol>
 <p>定期チェック中はこのページを開いたままにしてください。タブを閉じるか再読み込みすると終了し、端末がスリープすると確認が遅れることがあります。</p>
 <p>登録時の判定を参考にしているため、既存アカウントでの変更や取得を保証するものではありません。名前の取得はDiscordで行ってください。</p>
 <button id="closeHelp" class="primary">閉じる</button></dialog>
