@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {normalize, webhookURL, notify} from './core.mjs';
+import {normalize, webhookURL, notify, suggestions} from './core.mjs';
 import {buildServer,lookup} from './server.mjs';
 
 test('single valid username only',()=>{
@@ -75,7 +75,11 @@ test('a tab waits for rate limits, stops on availability and sends one webhook',
   function el(id) {
     return fields[id] ??= {id,value:'',classList:{toggle(){}},dataset:{},focus(){}};
   }
-  globalThis.document={getElementById:el};
+  const button = kind => ({dataset:{kind},setAttribute(k,v){this[k]=v}});
+  const formats = ['5L','4L','5C','4C','5N'].map(button);
+  el('picker').querySelectorAll=()=>formats;
+  el('ideas').replaceChildren=(...items)=>{el('ideas').children=items};
+  globalThis.document={getElementById:el,createElement:()=>button('')};
   globalThis.window={addEventListener(){}};
   globalThis.matchMedia=()=>({matches:false});
   let timer=null, delay, results=['taken','limited','available','taken','unknown','blocked'], notifyCount=0;
@@ -94,18 +98,38 @@ test('a tab waits for rate limits, stops on availability and sends one webhook',
   t.after(()=>{delete globalThis.document;delete globalThis.window;delete globalThis.matchMedia});
   await import('./client.mjs');
   const submit=async()=>{el('form').onsubmit({preventDefault(){}});await new Promise(setImmediate)};
+  const prev = el('ideas').children.map(item=>item.textContent);
+  assert.ok(prev.length===6 && prev.every(s=>/^[a-z]{5}$/.test(s)));
+  formats[3].onclick();
+  assert.equal(el('symbolOption').hidden,false);
+  el('symbols').checked=true;
+  el('symbols').onchange();
+  const pick = el('ideas').children[2];
+  pick.onclick();
+  assert.match(el('handle').value,/[._]/);
+  assert.equal(el('handle').value.length,4);
+  assert.equal(pick['aria-pressed'],'true');
+  el('shuffle').onclick();
+  assert.equal(el('handle').value,'');
+  formats[4].onclick();
+  assert.equal(el('symbolOption').hidden,true);
+  assert.equal(results.length,6);
+  assert.equal(globalThis.fetch.mock.callCount(),0);
   el('handle').value='@Demo_42';
+  el('handle').oninput();
   el('interval').value='10';
   el('hook').value='https://discord.com/api/webhooks/123456789012345678/'+'b'.repeat(64);
   await submit();
   assert.equal(el('status').textContent,'空きなし');
   assert.equal(delay,600000);
+  assert.equal(el('picker').disabled,true);
   await timer();
   assert.equal(delay,801000);
   assert.ok(el('detail').textContent.includes(el('next').textContent));
   assert.equal(notifyCount,0);
   await timer();
   assert.equal(el('status').textContent,'空きあり');
+  assert.equal(el('picker').disabled,false);
   assert.equal(el('delivery').textContent,'Webhook通知を送信しました。');
   assert.equal(timer,null);
   assert.equal(notifyCount,1);
@@ -119,4 +143,29 @@ test('a tab waits for rate limits, stops on availability and sends one webhook',
   assert.equal(timer,null);
   assert.equal(notifyCount,1);
   assert.equal(results.length,0);
+});
+
+test('six distinct local names, respecting every format and symbol option',()=>{
+  for (const kind of ['5L','4L','5C','4C','5N']) {
+    let previous = [];
+    for (let round=0;round<100;round++) {
+      const symbols = !!(round%2);
+      const items = suggestions(kind,symbols,previous);
+      assert.equal(items.length,6);
+      assert.equal(new Set([...previous,...items]).size, previous.length+6);
+      for(const name of items) {
+        assert.equal(name.length,Number(kind[0]));
+        assert.equal(normalize(name),name);
+        if (kind[1]==='L') assert.match(name,/^[a-z]+$/);
+        if (kind[1]==='N') assert.match(name,/^[0-9]+$/);
+        if (kind[1]==='C') {
+          assert.match(name,/[a-z]/);
+          assert.match(name,/[0-9]/);
+          assert.equal(name.match(/[._]/g)?.length || 0,Number(symbols));
+        }
+      }
+      previous = items;
+    }
+  }
+  assert.throws(()=>suggestions('6L'),RangeError);
 });

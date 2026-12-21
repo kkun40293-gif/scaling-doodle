@@ -1,4 +1,4 @@
-import {normalize, webhookURL, notify} from './core.mjs';
+import {normalize, webhookURL, notify, suggestions} from './core.mjs';
 
 const el = id => document.getElementById(id);
 const handle = el('handle'), hook = el('hook'), interval = el('interval');
@@ -11,7 +11,7 @@ function controls() {
   start.disabled = testing;
   stop.hidden = !active;
   stop.disabled = sending;
-  for (const input of [handle,hook,interval]) input.disabled = !!active || testing;
+  for (const input of [handle,hook,interval,el('picker')]) input.disabled = !!active || testing;
   test.disabled = !!active || testing || !hook.value.trim();
   el('result').dataset.running = String(!!active && !sending);
   el('startText').textContent = +interval.value ? 'チェックを開始' : '今すぐチェック';
@@ -44,7 +44,51 @@ function reset() {
   announce('delivery','');
   render('idle','未開始','待機中','確認したいユーザー名を入力してください。');
 }
-handle.oninput = reset;
+let kind = '5L', choices = [], selected = '';
+const formats = el('picker').querySelectorAll('[data-kind]');
+function highlight() {
+  for (const button of el('ideas').children) {
+    button.setAttribute('aria-pressed', String(button.textContent === selected));
+  }
+}
+function refreshIdeas() {
+  if (active || testing) return;
+  if (selected) {
+    handle.value = '';
+    selected = '';
+    reset();
+  }
+  const mixed = kind[1] === 'C';
+  el('symbolOption').hidden = !mixed;
+  const symbols = mixed && el('symbols').checked;
+  el('kindNote').textContent = ({L:'英字',N:'数字',C:symbols?'英数字＋記号':'英数字'})[kind[1]] + kind[0] + '文字';
+  for (const button of formats) button.setAttribute('aria-pressed', String(button.dataset.kind === kind));
+  choices = suggestions(kind, symbols, choices);
+  el('ideas').replaceChildren(...choices.map(name => {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.textContent = name;
+    item.onclick = () => {
+      if (active || testing) return;
+      selected = name;
+      handle.value = name;
+      highlight();
+      reset();
+      el('detail').textContent = '@' + name + ' を選択しました。開始すると空きを確認します。';
+    };
+    return item;
+  }));
+  highlight();
+}
+for (const button of formats) button.onclick = () => {
+  if (active || testing || kind === button.dataset.kind) return;
+  kind = button.dataset.kind;
+  refreshIdeas();
+};
+el('symbols').onchange = refreshIdeas;
+el('shuffle').onclick = refreshIdeas;
+handle.oninput = () => {selected = ''; highlight(); reset();};
+refreshIdeas();
 interval.onchange = controls;
 hook.oninput = () => { announce('testResult',''); el('error').textContent = ''; controls(); };
 el('help').onclick = () => el('guide').showModal();
