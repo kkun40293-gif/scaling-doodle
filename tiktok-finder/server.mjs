@@ -9,7 +9,7 @@ const assets = new Map(Object.entries(types).map(([path, type]) =>
   [path, [type, readFileSync(new URL('.' + (path === '/' ? '/index.html' : path), import.meta.url))]]));
 
 // Limits are shared by every visitor so the service stays gentle with TikTok.
-export function buildServer({ check = lookup, now = Date.now, gap = 3000, hourly = 300, pause = 600000 } = {}) {
+export function buildServer({ check = lookup, now = Date.now, gap = 1000, hourly = 600, pause = 600000 } = {}) {
   let next = 0;
   const recent = [];
   const cache = new Map();

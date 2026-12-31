@@ -4,6 +4,6 @@ main{max-width:640px;margin:auto;padding:20px}h1{font-size:24px}h2{font-size:15p
 .muted{color:#a1a1aa;font-size:13px}section{background:#1b1b21;border-radius:14px;padding:14px;margin:14px 0}
 .row{display:flex;gap:8px;margin:8px 0;align-items:center}.between{justify-content:space-between}
 select,button,textarea{font:inherit;color:inherit;background:#27272f;border:1px solid #3f3f46;border-radius:10px;padding:10px}
-textarea{width:100%}button{cursor:pointer}button:disabled{opacity:.4}.primary{background:#fe2c55;border:0;flex:1}
+textarea{width:100%;margin-top:8px}select{flex:1;min-width:0}summary{cursor:pointer;color:#a1a1aa}button{cursor:pointer}button:disabled{opacity:.4}.primary{background:#fe2c55;border:0;flex:1}
 ul{list-style:none;padding:0;margin:0}li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #27272f}
 a{color:inherit}.candidate{color:#4ade80}.taken{color:#a1a1aa}.unknown,.blocked,.invalid{color:#fbbf24}

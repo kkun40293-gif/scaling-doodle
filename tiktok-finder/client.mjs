@@ -1,7 +1,7 @@
 import { normalize, generate } from './core.mjs';
 
 const $ = id => document.getElementById(id);
-const labels = { candidate: '空き候補', taken: '使用中', unknown: '判定不能', blocked: 'TikTok側で制限', invalid: '形式エラー' };
+const labels = { candidate: '未使用', taken: '使用中', unknown: '判定不能', blocked: 'TikTok側で制限', invalid: '形式エラー' };
 const found = [];
 let running = false;
 
@@ -22,12 +22,6 @@ function row(list, name, status) {
   list.prepend(item);
 }
 
-$('make').onclick = () => {
-  const names = new Set();
-  while (names.size < 20) names.add(generate(Number($('length').value), $('kind').value));
-  $('names').value = [...names].join('\n');
-};
-
 $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(found.join('\n')); say(found.length + '件コピーしました'); }
   catch { say('コピーできませんでした'); }
@@ -36,32 +30,50 @@ $('copy').onclick = async () => {
 $('stop').onclick = () => { running = false; say('停止します…'); };
 
 $('start').onclick = async () => {
-  const queue = [...new Set($('names').value.split(/[\s,、]+/).filter(Boolean))].slice(0, 50);
-  if (!queue.length) return say('IDを入力するか、生成してください');
+  const typed = [...new Set($('names').value.split(/[\s,、]+/).filter(Boolean))];
+  const auto = !typed.length;
+  const length = Number($('length').value);
+  const kind = $('kind').value;
+  const target = Number($('target').value);
+  const seen = new Set();
+  const queue = typed;
+  let done = 0;
+  let hits = 0;
+  let message = '';
   running = true;
   $('start').disabled = true;
   $('stop').disabled = false;
-  let done = 0;
-  let message = '';
-  while (running && queue.length) {
+  while (running && (auto ? hits < target : queue.length)) {
+    if (auto && !queue.length) {
+      let next;
+      do next = generate(length, kind); while (seen.has(next));
+      seen.add(next);
+      queue.push(next);
+    }
     const name = normalize(queue[0]);
     if (!name) { row($('all'), queue.shift(), 'invalid'); continue; }
-    say(`確認中 ${done + 1}件目（残り${queue.length}件）`);
+    say(`検索中：${done}件確認、${hits}件発見`);
     let data;
     try { data = await (await fetch('/check?name=' + encodeURIComponent(name))).json(); }
     catch { message = 'サーバーに接続できません'; break; }
     if (data.status === 'wait') {
-      for (let left = data.retry; running && left > 0; left--) { say(`待機中 ${left}秒`); await sleep(1); }
+      for (let left = data.retry; running && left > 0; left--) {
+        if (data.retry > 2) say(`上限に達したので待機中 ${left}秒（${hits}件発見）`);
+        await sleep(1);
+      }
       continue;
     }
     queue.shift();
     done++;
     row($('all'), name, data.status);
-    if (data.status === 'candidate' && !found.includes(name)) { found.push(name); row($('found'), name, 'candidate'); }
+    if (data.status === 'candidate') {
+      hits++;
+      if (!found.includes(name)) { found.push(name); row($('found'), name, 'candidate'); }
+    }
     if (data.status === 'blocked') { message = 'TikTokに制限されたので停止しました。時間をおいてください'; break; }
   }
   running = false;
   $('start').disabled = false;
   $('stop').disabled = true;
-  say(message || `終了：${done}件確認、空き候補は累計${found.length}件`);
+  say(message || `終了：${done}件確認、${hits}件発見`);
 };

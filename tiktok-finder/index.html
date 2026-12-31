@@ -6,28 +6,29 @@
 <link rel="stylesheet" href="/style.css">
 <main>
   <h1>TikTok 空きID検索</h1>
-  <p class="muted">非公式ツール。「空き候補」はプロフィールが見つからないという意味で、取得できる保証はありません。</p>
+  <p class="muted">非公式ツール。「未使用」はプロフィールが存在しないという判定です。予約済み・停止中のIDは取得できないことがあります。</p>
 
   <section>
-    <h2>ランダム生成</h2>
     <div class="row">
       <select id="length" aria-label="文字数"><option value="4">4文字</option><option value="5" selected>5文字</option><option value="6">6文字</option></select>
-      <select id="kind" aria-label="文字種"><option value="alpha">英字のみ</option><option value="alnum">英数字</option></select>
-      <button id="make">20件作る</button>
+      <select id="kind" aria-label="文字種"><option value="alpha">英字</option><option value="alnum">英数字</option></select>
+      <select id="target" aria-label="見つける件数"><option value="5">5件まで</option><option value="10" selected>10件まで</option><option value="30">30件まで</option></select>
     </div>
-    <h2>調べるID（改行・空白・カンマ区切り、最大50件）</h2>
-    <textarea id="names" rows="7" placeholder="例: mizu_a"></textarea>
-    <div class="row"><button id="start" class="primary">検索開始</button><button id="stop" disabled>停止</button></div>
+    <div class="row"><button id="start" class="primary">開始</button><button id="stop" disabled>停止</button></div>
     <p id="status" role="status"></p>
+    <details>
+      <summary>指定したIDを調べる</summary>
+      <textarea id="names" rows="4" placeholder="改行・空白・カンマ区切り。空欄なら自動生成"></textarea>
+    </details>
   </section>
 
   <section>
-    <div class="row between"><h2>空き候補</h2><button id="copy">コピー</button></div>
+    <div class="row between"><h2>未使用ID</h2><button id="copy">コピー</button></div>
     <ul id="found"></ul>
   </section>
-  <section>
-    <h2>すべての結果</h2>
+  <details>
+    <summary>すべての結果</summary>
     <ul id="all"></ul>
-  </section>
+  </details>
 </main>
 <script type="module" src="/client.mjs"></script>
