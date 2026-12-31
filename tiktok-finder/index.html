@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TikTok 空きID検索</title>
+<link rel="stylesheet" href="/style.css">
+<main>
+  <h1>TikTok 空きID検索</h1>
+  <p class="muted">非公式ツール。「空き候補」はプロフィールが見つからないという意味で、取得できる保証はありません。</p>
+
+  <section>
+    <h2>ランダム生成</h2>
+    <div class="row">
+      <select id="length" aria-label="文字数"><option value="4">4文字</option><option value="5" selected>5文字</option><option value="6">6文字</option></select>
+      <select id="kind" aria-label="文字種"><option value="alpha">英字のみ</option><option value="alnum">英数字</option></select>
+      <button id="make">20件作る</button>
+    </div>
+    <h2>調べるID（改行・空白・カンマ区切り、最大50件）</h2>
+    <textarea id="names" rows="7" placeholder="例: mizu_a"></textarea>
+    <div class="row"><button id="start" class="primary">検索開始</button><button id="stop" disabled>停止</button></div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section>
+    <div class="row between"><h2>空き候補</h2><button id="copy">コピー</button></div>
+    <ul id="found"></ul>
+  </section>
+  <section>
+    <h2>すべての結果</h2>
+    <ul id="all"></ul>
+  </section>
+</main>
+<script type="module" src="/client.mjs"></script>
